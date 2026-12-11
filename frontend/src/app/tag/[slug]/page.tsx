@@ -1,4 +1,15 @@
+import type { Metadata } from "next";
 import { TagPostList } from "@/components/post/TagPostList";
+import { RSS_ALTERNATE, SITE_NAME, safeDecode } from "@/lib/site";
+
+export async function generateMetadata(props: PageProps<"/tag/[slug]">): Promise<Metadata> {
+  const slug = safeDecode((await props.params).slug);
+  return {
+    title: `#${slug}`,
+    description: `${SITE_NAME}의 #${slug} 태그 글 모음`,
+    alternates: { canonical: `/tag/${encodeURIComponent(slug)}`, types: RSS_ALTERNATE },
+  };
+}
 
 export default async function TagPage(props: PageProps<"/tag/[slug]">) {
   const { slug } = await props.params;

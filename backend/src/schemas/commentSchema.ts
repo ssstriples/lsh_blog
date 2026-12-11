@@ -29,7 +29,7 @@ export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
 /** 게스트 댓글 삭제 — 작성 시 입력한 비밀번호 확인 */
 export const deleteGuestCommentSchema = z.object({
-  password: z.string().min(1, "비밀번호를 입력해주세요."),
+  password: z.string().min(1, "비밀번호를 입력해주세요.").max(100, "비밀번호가 너무 깁니다."),
 });
 
 /** 관리자 전체 댓글 목록 쿼리 (q = 내용/작성자명 검색) */

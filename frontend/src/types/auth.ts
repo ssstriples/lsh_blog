@@ -23,4 +23,6 @@ export interface SignupResponseData {
 
 export interface RefreshResponseData {
   accessToken: string;
+  /** 리프레시 토큰은 사용할 때마다 새 값으로 회전된다 — 응답의 값으로 반드시 교체해야 한다 */
+  refreshToken: string;
 }

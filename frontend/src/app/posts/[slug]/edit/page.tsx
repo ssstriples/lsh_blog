@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { apiFetch, ApiError } from "@/lib/api";
 import { auth } from "@/lib/auth";
 import { PostEditor } from "@/components/write/PostEditor";
 import type { PostDetail } from "@/types/post";
+
+export const metadata: Metadata = { title: "글 수정", robots: { index: false, follow: false } };
 
 /**
  * `/posts/[id]/edit` — 🔑 작성자 본인(또는 ADMIN)만 접근 가능

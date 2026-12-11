@@ -7,6 +7,7 @@ import {
   listPostsQuerySchema,
   managePostsQuerySchema,
   searchPostsQuerySchema,
+  feedQuerySchema,
 } from "@/schemas/postSchema";
 import {
   createPost,
@@ -19,9 +20,11 @@ import {
   listPostsByAuthor,
   searchPosts,
   getPostBySlug,
+  recordPostView,
+  listFeedPosts,
   getPostById,
 } from "@/services/postService";
-import { getClientIp } from "@/lib/ip";
+import { getClientIp } from "@/lib/clientIp";
 import { uploadImageBuffer } from "@/services/uploadService";
 
 function parseOrThrow<T>(schema: { safeParse: (v: unknown) => { success: boolean; data?: T; error?: any } }, value: unknown): T {
@@ -87,11 +90,32 @@ export async function list(req: Request, res: Response, next: NextFunction) {
   }
 }
 
+/** GET /api/posts/:slug — 🔓 공개 글 상세 (조회수를 올리지 않음 — recordView 참고) */
 export async function detail(req: Request, res: Response, next: NextFunction) {
   try {
-    const ip = getClientIp(req);
-    const post = await getPostBySlug(paramId(req.params.slug), ip);
+    const post = await getPostBySlug(paramId(req.params.slug));
     res.status(200).json({ success: true, data: post });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/** POST /api/posts/:id/view — 🔓 브라우저가 보내는 조회 기록 (IP당 1회) */
+export async function recordView(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await recordPostView(paramId(req.params.id), getClientIp(req));
+    res.status(200).json({ success: true, data: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/** GET /api/posts/feed — 🔓 RSS·사이트맵용 최신 공개 글 */
+export async function feed(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { limit } = parseOrThrow(feedQuerySchema, req.query);
+    const posts = await listFeedPosts(limit);
+    res.status(200).json({ success: true, data: { posts } });
   } catch (err) {
     next(err);
   }

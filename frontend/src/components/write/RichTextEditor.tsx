@@ -39,6 +39,7 @@ export function RichTextEditor({ initialContent, onChange }: RichTextEditorProps
     content: initialContent,
     editorProps: {
       attributes: {
+        "aria-label": "게시글 본문 편집기",
         class:
           "tiptap-editor prose prose-neutral dark:prose-invert max-w-none min-h-[420px] px-4 py-3 focus:outline-none",
       },

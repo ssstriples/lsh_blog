@@ -4,17 +4,47 @@ import { z } from "zod";
  * 게시글 생성 입력 검증
  * - authorId는 여기 포함하지 않는다 — 컨트롤러에서 req.user.id로 서버가 강제 설정한다.
  */
+/** 직접 지정한 slug로 만들 수 없는 값 — /api/posts 의 고정 경로와 겹친다 */
+const RESERVED_POST_SLUGS = ["feed", "upload-image"];
+
+/**
+ * 썸네일은 우리 Cloudinary 계정(`https://res.cloudinary.com/<CLOUD_NAME>/…`)에 올린 이미지만 허용한다.
+ * 임의 외부 URL을 허용하면 ① next/image가 허용하지 않은 도메인이라 목록 화면이 깨지고 ② 독자의 IP를 수집하는 추적 이미지로 쓸 수 있다.
+ * (업로드 API가 돌려주는 secure_url 형식이 정확히 이것이다.)
+ */
+const thumbnailUrlSchema = z
+  .string()
+  .max(500, "썸네일 URL이 너무 깁니다.")
+  .url("올바른 이미지 URL이 아닙니다.")
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+      return (
+        url.protocol === "https:" &&
+        url.hostname === "res.cloudinary.com" &&
+        Boolean(cloudName) &&
+        url.pathname.startsWith(`/${cloudName}/`)
+      );
+    } catch {
+      return false;
+    }
+  }, "썸네일은 업로드한 이미지(Cloudinary)만 사용할 수 있습니다.");
+
 export const createPostSchema = z.object({
   title: z.string().trim().min(1, "제목을 입력해주세요.").max(200, "제목은 200자 이내여야 합니다."),
   content: z.string().min(1, "본문을 입력해주세요."),
   slug: z
     .string()
     .trim()
+    .min(1, "슬러그를 입력해주세요.")
+    .max(100, "슬러그는 100자 이내여야 합니다.")
     .regex(/^[a-z0-9-]+$/, "슬러그는 영문 소문자, 숫자, 하이픈(-)만 사용할 수 있습니다.")
+    .refine((value) => !RESERVED_POST_SLUGS.includes(value), "사용할 수 없는 슬러그입니다.")
     .optional(), // 없으면 title로 자동 생성
-  thumbnailUrl: z.string().url("올바른 이미지 URL이 아닙니다.").optional().nullable(),
+  thumbnailUrl: thumbnailUrlSchema.optional().nullable(),
   categoryId: z.string().cuid().optional().nullable(),
-  tags: z.array(z.string().trim().min(1)).max(10, "태그는 최대 10개까지 가능합니다.").optional(),
+  tags: z.array(z.string().trim().min(1).max(30, "태그는 30자 이내여야 합니다.")).max(10, "태그는 최대 10개까지 가능합니다.").optional(),
   status: z.enum(["DRAFT", "PUBLISHED"]).optional().default("DRAFT"),
 });
 
@@ -63,6 +93,11 @@ export const searchPostsQuerySchema = z.object({
 });
 
 export type SearchPostsQuery = z.infer<typeof searchPostsQuerySchema>;
+
+/** GET /api/posts/feed 쿼리 — RSS는 최근 20개, 사이트맵은 최대 50개씩 */
+export const feedQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+});
 
 /** 마이페이지/관리자 목록 쿼리 — 공개 목록과 달리 DRAFT도 보이므로 상태 필터를 받는다. */
 export const managePostsQuerySchema = z.object({

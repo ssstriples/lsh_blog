@@ -27,9 +27,15 @@ export interface PostSummary {
   viewCount: number;
   publishedAt: string | null;
   createdAt: string;
+  updatedAt: string;
   author: PostAuthorSummary;
   category: PostCategorySummary | null;
   tags: { tag: PostTagSummary }[];
+}
+
+/** GET /api/posts/feed 항목 — RSS·사이트맵용 (본문 대신 평문 요약) */
+export interface FeedPost extends PostSummary {
+  excerpt: string;
 }
 
 /** 상세 조회 시 본문(content)까지 포함 */

@@ -1,14 +1,6 @@
-import DOMPurify from "isomorphic-dompurify";
+import { sanitizePostHtml } from "@/lib/sanitizeHtml";
 import { createHighlighter } from "shiki";
 import type { TocItem } from "@/types/post";
-
-/** 백엔드(backend/src/services/postService.ts)의 sanitize 옵션과 동일하게 맞춘다 — TipTap/Shiki 마크업 허용. */
-function sanitize(html: string): string {
-  return DOMPurify.sanitize(html, {
-    ADD_TAGS: ["iframe"],
-    ADD_ATTR: ["target", "rel", "class", "data-language", "style"],
-  });
-}
 
 function decodeEntities(value: string): string {
   return value
@@ -110,7 +102,8 @@ async function highlightCodeBlocks(html: string): Promise<string> {
 
 /** 게시글 본문(HTML)을 렌더링용으로 가공한다: sanitize → 헤딩 id/TOC 추출 → 코드 하이라이팅. */
 export async function renderPostContent(rawHtml: string): Promise<{ html: string; toc: TocItem[] }> {
-  const sanitized = sanitize(rawHtml);
+  // 백엔드 저장 시와 같은 규칙으로 렌더 직전에 한 번 더 sanitize (이미 저장된 옛 글·DB 직접 수정 대비)
+  const sanitized = sanitizePostHtml(rawHtml);
   const { html: withIds, toc } = injectHeadingIds(sanitized);
   const highlighted = await highlightCodeBlocks(withIds);
 

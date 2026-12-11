@@ -42,9 +42,10 @@ model User {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  posts    Post[] // 이 유저가 작성한 모든 게시글 (본인만 수정/삭제 가능)
-  comments Comment[]
-  likes    PostLike[]
+  posts         Post[] // 이 유저가 작성한 모든 게시글 (본인만 수정/삭제 가능)
+  comments      Comment[]
+  likes         PostLike[]
+  refreshTokens RefreshToken[]
 
   @@index([email])
   @@map("users")
@@ -163,4 +164,23 @@ model PostLike {
   // 위의 [postId, userId]만으로는 userId가 NULL인 게스트 좋아요를 막을 수 없다.
   @@unique([postId, guestId])
   @@map("post_likes")
+}
+
+/// 🔐 리프레시 토큰 원장 — 토큰 한 장 = 한 행. 로그아웃/정지 시 폐기하고, 사용할 때마다 새 토큰으로 회전(rotation)한다.
+/// 이미 폐기된 토큰이 다시 들어오면 "탈취된 토큰 재사용"으로 보고 같은 family 전체를 폐기한다.
+model RefreshToken {
+  id        String    @id // JWT의 jti 값 (랜덤 UUID)
+  userId    String
+  familyId  String // 로그인 한 번에서 이어지는 회전 체인 — 재사용 감지 시 family 단위로 폐기
+  expiresAt DateTime
+  revokedAt DateTime?
+  rotatedAt DateTime? // 정상 회전으로 폐기된 시각 — 로그아웃/정지로 인한 폐기와 구분해, 회전 직후 동시 요청 유예에만 쓴다
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
 }

@@ -1,13 +1,12 @@
 import { Router } from "express";
 import { signup, login, refresh, logout } from "@/controllers/authController";
-import { requireAuth } from "@/middlewares/authMiddleware";
-import { signupRateLimiter, loginRateLimiter } from "@/middlewares/authRateLimiter";
+import { signupRateLimiter, loginIpRateLimiter, loginAccountRateLimiter } from "@/middlewares/authRateLimiter";
 
 const router = Router();
 
 router.post("/signup", signupRateLimiter, signup);
-router.post("/login", loginRateLimiter, login);
+router.post("/login", loginIpRateLimiter, loginAccountRateLimiter, login);
 router.post("/refresh", refresh);
-router.post("/logout", requireAuth, logout);
+router.post("/logout", logout);
 
 export default router;

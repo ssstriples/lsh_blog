@@ -224,32 +224,98 @@
 - [x] **T086** 생성된 문서를 `docs/generated/`에 저장하는 스크립트 작성 — `backend/src/scripts/aiPipeline.ts` + `pnpm ai:pipeline requirements|tech-spec`(frontmatter에 status/모델/토큰 기록, `--dry-run`·`--force`·`--from`·`--idea-file`, 덮어쓰기 방지, CRLF frontmatter 처리), `docs/generated/README.md`
   - 기능 테스트 완료(실제 API 키가 없어 **로컬 mock Anthropic 서버**(`ANTHROPIC_BASE_URL`)로 검증, 비용 0): 33건 — 권한(비로그인 401/USER 403), 키 없음 503 안내, 입력 검증 400, 본문 1MB 초과 413·깨진 JSON 400, 성공 시 제목 정리/태그 정규화/HTML sanitize, **실제 전송 요청 확인**(모델·스트리밍·폴백 베타 헤더·`fallbacks`·effort·json_schema·`cache_control`·입력 태그 분리), 거절 422/잘림 502/429/401 매핑, Rate Limit 10회, CLI 저장·덮어쓰기 방지·2단계 입력·거절 시 파일 미생성. puppeteer로 다이얼로그 → 미리보기 → 에디터 반영 화면 6건 확인, Phase 5(34)·4(23) 회귀 통과, `next build` 성공
   - 🐛 작업 중 발견·수정: ① 구조화 출력이 거절(빈 본문)·잘림(미완성 JSON)이면 SDK `finalMessage()`가 파싱 에러를 먼저 던져 500이 나던 문제 → 스트림 `message_delta`의 stop_reason을 따로 기록해 422/502로 응답 ② (기존) `express.json()` 기본 100kb 초과·깨진 JSON이 500으로 응답되던 문제 → 1mb 상한 + errorHandler에서 413/400 변환
-- [~] **T087** AI 파이프라인 사용기를 블로그 게시글로 발행 (첫 콘텐츠) — 파이프라인을 만든 과정은 `content/posts/2026-10-31-build-my-blog-12-ai-writing-pipeline.md`(DRAFT)로 작성. ⏳ 남은 일: `backend/.env`에 `ANTHROPIC_API_KEY` 설정 → 실제 주제로 1~3단계 실행 → 결과물로 사용기 보강 → 관리자 페이지에서 발행 (발행은 수동)
+- [~] **T087** AI 파이프라인 사용기를 블로그 게시글로 발행 (첫 콘텐츠) — 파이프라인을 만든 과정은 `content/posts/2026-10-31-build-my-blog-12-ai-writing-pipeline.md`(DRAFT)로 작성. ⏳ 남은 일(사용자 작업): `backend/.env`에 `ANTHROPIC_API_KEY` 설정 → 실제 주제로 1~3단계 실행 → 결과물로 사용기 보강 → 관리자 페이지에서 발행 (발행은 수동) — 🧭 [`docs/guides/07-anthropic-key-and-first-post.md`](./docs/guides/07-anthropic-key-and-first-post.md)
 - [x] **6 문서화** 📄 `docs/dev-log/2026-10-31_phase6_ai-writing-pipeline.md` + 블로그 원고 #12 작성
 
 ---
 
 ## 🎨 PHASE 7 — SEO & 마무리 UI
 
-- [ ] **T088** 메타 태그 / OG 이미지 동적 생성 (게시글별)
-- [ ] **T089** `sitemap.xml` 자동 생성 (`next-sitemap`)
-- [ ] **T090** `robots.txt` 작성
-- [ ] **T091** JSON-LD 구조화 데이터 (BlogPosting) 삽입
-- [ ] **T092** RSS 피드(`/rss.xml`) 구현
-- [ ] **T093** 반응형 레이아웃 최종 점검 (모바일/태블릿)
-- [ ] **T094** 다크모드 대비율(WCAG AA) 점검
-- [ ] **T095** Lighthouse 성능/SEO/접근성 점검 및 개선
+- [x] **T088** 메타 태그 / OG 이미지 동적 생성 (게시글별) — `lib/site.ts`(SITE_URL 단일 기준: `NEXT_PUBLIC_SITE_URL` → Vercel 대표 도메인 → localhost), 루트 레이아웃 title 템플릿 + 홈/글/카테고리/태그/작성자/검색 `generateMetadata`(canonical은 각 페이지가 지정 — 레이아웃에 두면 전 페이지가 홈의 복제본이 됨), 관리자 `noindex`, `app/opengraph-image.tsx` + `posts/[slug]/opengraph-image.tsx`(`lib/ogImage.tsx`: Google Fonts `text=` 서브셋으로 한글 렌더링, 실패 시 사이트명 카드로 폴백)
+- [x] **T089** `sitemap.xml` 자동 생성 — `next-sitemap` 대신 App Router 내장 `app/sitemap.ts`(공개 글/카테고리/글이 있는 태그, 1시간 재생성, API 실패 시 빈 목록 폴백으로 빌드 유지). 첫 빌드 때 백엔드가 꺼져 있으면 빈 사이트맵이 되므로 백엔드를 먼저 배포할 것
+- [x] **T090** `robots.txt` 작성 — `app/robots.ts`(관리자/마이/작성·수정/로그인·가입/검색/API 제외, Sitemap 링크). 보안 장치가 아니라 색인 제어용
+- [x] **T091** JSON-LD 구조화 데이터 (BlogPosting) 삽입 — 글 상세에 삽입, `<`를 `\u003c`로 이스케이프해 `</script>` 탈출(XSS) 차단
+- [x] **T092** RSS 피드(`/rss.xml`) 구현 — `app/rss.xml/route.ts`(RSS 2.0 최신 20개, XML 이스케이프), 신규 `GET /api/posts/feed`(평문 excerpt 포함)
+  - 🐛 같이 발견·수정: 상세 `GET`이 조회수를 올리던 구조는 ISR에서 **Next 서버만 집계**되고 메타/OG 생성 호출이 조회로 잡히는 버그 → 상세 GET은 읽기 전용, 브라우저 `ViewTracker`가 신규 `POST /api/posts/:id/view`(IP당 1회, P2002만 무시)로 기록
+- [x] **T093** 반응형 레이아웃 최종 점검 (모바일/태블릿) — puppeteer로 375/768/1280px × 라이트/다크 × 12개 화면(공개 6 + 관리자·마이·작성 6) 순회. 🐛 375px 전 화면 가로 오버플로(로그인 상태 헤더) 수정 → 글쓰기 아이콘만 표시 + 닉네임 truncate. 최종 72회 오버플로 0, 콘솔 에러 0. (관리자 표는 컨테이너 안 가로 스크롤 — 카드형 전환은 후속 후보)
+- [x] **T094** 다크모드 대비율(WCAG AA) 점검 — axe-core(wcag2a/2aa/21a/21aa) 72회. 🐛 라이트 destructive 4.0:1 → `--destructive` 어둡게(≈5:1), 좋아요 버튼 `aria-label`이 보이는 숫자를 포함하지 않던 문제(WCAG 2.5.3) → sr-only 텍스트, 페이지네이션 화살표/에디터 이름 부여. 최종 위반 0 (다크 모드는 대비 통과)
+- [x] **T095** Lighthouse 성능/SEO/접근성 점검 및 개선 — 프로덕션 빌드 로컬 측정: 홈·글 상세 모바일 성능 97/99, 데스크톱 100, 접근성/권장사항/SEO 전부 100. ⚠️ 로컬 수치이므로 배포 후 PageSpeed Insights 재측정 필요(가이드 06)
+  - 기능 테스트 완료: robots/sitemap/rss/OG(글별·기본, 한글 렌더 육안 확인)/JSON-LD/canonical 응답 확인, 조회수(GET 불변·POST 첫 IP counted:true·재요청 false·없는 id 404·feed limit 999 → 400), `next build` 성공, `tsc`/`eslint` 통과
+- [x] **7 문서화** 📄 `docs/dev-log/2026-12-04_phase7_seo-and-polish.md` + `content/posts/2026-12-04-build-my-blog-13-seo-og-image-accessibility.md` 작성
 
 ---
 
 ## 🚀 PHASE 8 — 배포 & CI/CD
 
-- [ ] **T096** Frontend Vercel 배포 설정 (환경변수 등록)
-- [ ] **T097** Backend Railway(또는 대체 호스팅) 배포 설정
-- [ ] **T098** GitHub Actions — 빌드/린트 자동화 워크플로우
-- [ ] **T099** GitHub Actions — 보안 감사(pnpm audit) 워크플로우
-- [ ] **T100** 도메인 연결 및 HTTPS 설정
-- [ ] **T101** 배포 후 스모크 테스트 (로그인/글 작성/댓글/검색 전체 플로우 점검)
+> 🧭 계정 로그인·결제·도메인·API 키가 필요한 항목(`⏳`)은 Claude가 대신할 수 없어 **코드/설정 준비를 끝내고**, 따라 할 수 있는 가이드를 [`docs/guides/`](./docs/guides/README.md)에 정리했다. 가이드 순서: 01 DB·비밀키 → 02 백엔드 → 03 프론트 → 04 Actions → 05 도메인 → 06 스모크 → 07 AI 키(T087) → 08 오픈 체크리스트.
+
+- [~] **T096** Frontend Vercel 배포 설정 (환경변수 등록) — ✅ 준비 완료: Next 16.5.0 업그레이드(치명적 RCE 권고 패치), `next build` 검증, `SITE_URL`이 `VERCEL_PROJECT_PRODUCTION_URL`을 자동 폴백, 환경변수 표 정리. ⏳ 남은 일(사용자): Vercel 가입·Import(Root Directory `frontend`)·환경변수 입력·`CORS_ORIGIN` 갱신 — 🧭 [`03-deploy-frontend-vercel.md`](./docs/guides/03-deploy-frontend-vercel.md)
+- [~] **T097** Backend Railway(또는 대체 호스팅) 배포 설정 — ✅ 준비 완료: 🐛 **`pnpm start`가 실제로는 동작하지 않던 문제 수정**(`tsc-alias`, `start: node dist/server.js`, `db:deploy`, engines), 🔐 `trust proxy`(`TRUST_PROXY_HOPS`, 운영 기본 1) + `X-Forwarded-For` 직접 신뢰 제거(조회수 조작 차단), 운영 로그 stdout 전용, 게스트 쿠키 `GUEST_COOKIE_SAMESITE`, 전역 Rate Limit 300(`RATE_LIMIT_MAX`), 취약점 패치(Express 5.3·Multer 2.5·Zod·DOMPurify 4.9 + `pnpm.overrides`) 후 API/SEO 회귀 46건 통과, `NODE_ENV=production` 컴파일 결과 기동 확인. ⏳ 남은 일(사용자): 운영 DB 생성·Railway 배포 — 🧭 [`01`](./docs/guides/01-production-db-and-secrets.md), [`02`](./docs/guides/02-deploy-backend-railway.md)
+- [x] **T098** GitHub Actions — 빌드/린트 자동화 워크플로우 — `.github/workflows/ci.yml`(backend: prisma generate·tsc·build / frontend: lint·tsc·build, 더미 env로 백엔드 없이 통과, `concurrency`·읽기 전용 토큰). 같은 명령을 로컬에서 `--frozen-lockfile` 포함 전부 통과시켰으나 ⚠️ **GitHub에서의 첫 실행은 push 후 확인 필요** — 🧭 [`04`](./docs/guides/04-github-actions-first-run.md)
+- [x] **T099** GitHub Actions — 보안 감사(pnpm audit) 워크플로우 — `.github/workflows/security-audit.yml`(의존성 파일 변경 + 매주 월 09:00 KST, `--prod --audit-level=high` 실패 조건, 전체 감사는 참고용) + `dependabot.yml`. 감사에서 나온 **Next.js critical RCE 등을 실제로 패치**해 frontend 0건 / backend 0건(high 이상) 통과. ⚠️ 첫 원격 실행은 push 후 확인
+- [ ] **T100** 도메인 연결 및 HTTPS 설정 — ⏳ 사용자 작업(도메인 구매·DNS). 같은 사이트 서브도메인(`blog.`/`api.`)이어야 게스트 좋아요 쿠키가 Safari 등에서도 동작 — 🧭 [`05-custom-domain-https.md`](./docs/guides/05-custom-domain-https.md)
+- [~] **T101** 배포 후 스모크 테스트 (로그인/글 작성/댓글/검색 전체 플로우 점검) — ✅ 도구 완료: `scripts/smoke-test.mjs`(35개 항목, 의존성 없음, 로컬 35/35 통과) + `scripts/admin-create-category.mjs`. ⏳ 남은 일(사용자): 배포 후 실행 + 수동 체크리스트 — 🧭 [`06-post-deploy-smoke-test.md`](./docs/guides/06-post-deploy-smoke-test.md), 오픈 전 [`08-launch-checklist.md`](./docs/guides/08-launch-checklist.md)
+- [x] **8 문서화** 📄 `docs/dev-log/2026-12-04_phase8_deploy-prep-ci-security.md` + `content/posts/2026-12-04-build-my-blog-14-deploy-prep-ci-security-audit.md` + 사용자 가이드 `docs/guides/`(8편) 작성
+
+---
+
+## 🔐 PHASE 9 — 보안 점검 후속 조치 (2026-12-09 전체 점검 → 같은 날 구현)
+
+> 📝 **점검 범위**: 백엔드(인증/인가·입력 검증·Rate Limit·업로드·AI)·프론트엔드(NextAuth·렌더링·헤더)·DB 스키마·CI·의존성·시크릿 노출.
+> ✅ **구현 상태**: T102~T117·T119 구현 및 검증 완료. T118(시크릿 교체 판단)은 **사용자 판단이 필요**해 남김. 상세는 [`docs/dev-log/2026-12-09_phase9_security-hardening.md`](./docs/dev-log/2026-12-09_phase9_security-hardening.md).
+> 🧪 **검증**: `scripts/security-test.mjs` 68개 점검(`SEC_WEB_URL` 포함 시, 백엔드 58 + 프론트 헤더 10) 전부 통과, DB 상태 의존 항목(정지·탈퇴·관리자 강등·정지 시 세션 폐기) 9건 직접 확인, 브라우저(Edge, `next start` 프로덕션 빌드)로 CSP 위반 0건·오픈 리다이렉트 4건·**15분 후 토큰 자동 회전(서버 시간 +16/+32분 재현)**·로그아웃 시 서버 토큰 폐기 확인. `tsc`(backend/frontend)·`eslint` 통과.
+> ✅ **이미 잘 되어 있던 것(유지)**: `requireOwnership` 통일·`authorId/role/status` 서버 강제, DRAFT 소유권 검증, 정지 계정 DB 재확인, bcrypt(12), 리프레시 쿠키 HttpOnly/Secure/SameSite=Strict, 댓글 평문 저장, JSON-LD `<` 이스케이프, `trust proxy` + `req.ip`, 운영 스택 트레이스 숨김, Prisma 파라미터 바인딩, `.env` git 미추적.
+> 🔎 **점검 중 사고**: 시크릿 grep 중 `backend/.env`·`onggi-shop/backend/.env` 내용이 세션 출력에 노출됨(git/이력에는 없음) → T118.
+> ⚠️ **배포 전 사용자가 해야 할 일**: ① 백엔드·프론트 **양쪽에 같은 `INTERNAL_API_SECRET`** 설정(운영에서는 없으면 서버가 기동하지 않음) ② `prisma migrate deploy`(`refresh_tokens` 테이블) ③ 배포 후 `node scripts/security-test.mjs` — 🧭 [`01`](./docs/guides/01-production-db-and-secrets.md) · [`02`](./docs/guides/02-deploy-backend-railway.md) · [`03`](./docs/guides/03-deploy-frontend-vercel.md) · [`08`](./docs/guides/08-launch-checklist.md)
+
+### 9-A. 🔴 우선 조치 (높음~중간)
+
+- [x] **T102-S** 로그인 Rate Limit 구조 수정 — 로그인은 Next 서버가 대신 호출해 백엔드가 전 방문자를 같은 IP로 봤다(한 명이 5번 실패하면 전원 로그인 불가, 계정 대입은 못 막음).
+  - [x] `lib/clientIp.ts`: `X-Internal-Secret`이 `INTERNAL_API_SECRET`과 **timingSafeEqual**로 일치할 때만 `X-Client-IP`를 신뢰(그 외에는 `req.ip`) — 프론트 `lib/internalApi.ts`가 `authorize()`/갱신/로그아웃/SSR 호출에 헤더를 붙임(`x-vercel-forwarded-for` → `x-real-ip` → XFF 순)
+  - [x] 로그인 limiter를 **IP(10/15분)** + **계정(이메일, 10/15분)** 2단으로 분리(`authRateLimiter.ts`, IPv6 `ipKeyGenerator`). 전역 limiter는 내부 호출(SSR/ISR)을 제외
+  - [x] 검증: 한 IP 11번 실패→429 / **다른 방문자 정상 로그인 영향 없음** / 비밀값 없는 `X-Client-IP`·XFF 위조는 우회 불가 / IP를 바꿔도 같은 계정 11번 실패→429
+  - ⚠️ 트레이드오프: 계정 한도 때문에 공격자가 남의 계정에 실패를 쌓아 15분간 그 계정 로그인을 막을 수 있음(비밀번호 추측 방어 우선으로 수용, dev-log 기록)
+- [x] **T103-S** 게시글 HTML sanitize 강화 — `lib/sanitizeHtml.ts`(백엔드·프론트 **동일 파일**, `security-test`가 일치 검사)
+  - [x] **iframe 허용 목록 대신 iframe 자체 금지**(에디터에 iframe 기능이 없고 AI 프롬프트도 금지 → 쓸 곳이 없는 공격면 제거). form/input/button/svg/style/object/embed 등도 금지
+  - [x] `style`은 TipTap이 만드는 `text-align`·표 `width/min-width`만 허용(`position:fixed` 등 제거) — 정렬 기능은 유지
+  - [x] 링크 `rel="noopener noreferrer"` 강제(`afterSanitizeAttributes` hook), 프론트 `renderPostContent.ts`의 `ADD_TAGS: iframe`·`ADD_ATTR: style` 제거
+- [x] **T104-S** 로그인 후 오픈 리다이렉트 차단 — `lib/safeRedirect.ts`(`/`로 시작하는 단일 슬래시 경로만, `//`·`/\`·제어문자 거부). 브라우저로 `https://…`·`//…`·`/\…` 모두 사이트 내부에 머묾, 정상 `/my/posts`는 그대로 이동 확인
+- [x] **T105-S** 프론트엔드 보안 헤더 + CSP — `next.config.ts`: CSP(`frame-src/object-src 'none'`, `frame-ancestors 'none'`, `img-src` Cloudinary, `connect-src` API), X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP, HSTS(운영), `poweredByHeader: false`
+  - 브라우저로 홈·가입·로그인·검색·글 상세·**에디터(TipTap)** CSP 위반 0건 확인. `CSP_REPORT_ONLY=1`로 차단 없이 위반만 기록 가능
+  - ⚠️ `script-src`는 `'unsafe-inline'` 유지(Next 하이드레이션 인라인 스크립트). nonce는 ISR을 포기해야 해서 미채택 — 외부 스크립트 로드는 `'self'`로 차단
+- [x] **T106-S** 리프레시 토큰 폐기·회전 + 탈퇴 계정 차단
+  - [x] Prisma `RefreshToken`(jti=PK, familyId, expiresAt, revokedAt, rotatedAt) + 마이그레이션 2건(`add_refresh_tokens`, `add_refresh_token_rotated_at`, 순수 추가형, 개발 DB 적용 완료)
+  - [x] 로그인 시 발급, refresh마다 **회전**, 폐기된 토큰이 유예(10초, **회전된 토큰에만 적용** — 로그아웃 직후 재사용 방지) 뒤 재사용되면 **family 전체 폐기**
+  - [x] `logout`이 서버에서 체인 폐기(Access Token 만료 후에도 가능하도록 `requireAuth` 제거, 토큰은 쿠키/바디), 회원 정지 시 전 세션 폐기, `login`/`refresh`에 `deletedAt` 검사
+  - [x] NextAuth: 회전된 새 refreshToken을 JWT에 교체 저장, `events.signOut`에서 백엔드 로그아웃 호출. **서버 시간 +16/+32분으로 두 번 연속 갱신 성공** + DB에서 같은 체인 안 회전(`active` 1개 유지) 확인
+  - ⚠️ 이 배포 이전에 발급된 리프레시 토큰(jti 없음)은 거부 → 기존 로그인 사용자는 1회 재로그인
+
+### 9-B. 🟠 보통 (중간~낮음)
+
+- [x] **T107-S** 업로드·글 작성·조회·검색 전용 Rate Limit — `abuseRateLimiter.ts`: 업로드 계정당 30/시간, 글 생성 20/시간(계정 기준, `requireAuth` 뒤), 조회 기록 IP당 60/분, 검색 IP당 30/분. 업로드는 **매직 바이트 검증**(`lib/imageSignature.ts`, MIME만 속인 HTML → 400). 사용자당 일일 총량 상한은 미구현(규모 확인 후)
+- [x] **T108-S** 로그인 응답 정보 노출 정리 — 비밀번호 검증 **후** 정지 판단(정지 여부 비노출), 유효한 60자 bcrypt 더미 해시(없는 이메일도 ~440ms), 탈퇴 계정은 없는 계정과 동일 취급. 회원가입 409 이메일 존재 노출은 **서비스 특성상 수용**(dev-log 기록)
+- [x] **T109-S** `thumbnailUrl`을 `https://res.cloudinary.com/<CLOUD_NAME>/…`로 제한(외부 URL·http·javascript:·다른 계정 거부). ⚠️ 신규 저장에만 적용 — 기존 데이터는 건드리지 않음
+- [x] **T110-S** `express-rate-limit` 8.6.2 → 8.7.5(`ip-address` 10.4.0 → 10.7.7)로 moderate 5건 해소(backend/frontend `pnpm audit --prod` 0건), CI 감사 기준을 `--audit-level=moderate`로 강화
+- [x] **T111-S** 입력 검증 보강 — 태그 30자, 태그 slug 충돌/빈 slug 처리(해시 접미사), 카테고리 `sortOrder` 범위·slug 50자, 글 slug 100자 + 예약어(`feed`, `upload-image`), 없는 `categoryId` → 400, 전역 `errorHandler`가 Prisma P2025/P2003/P2002를 404/400/409로 변환, 게스트 삭제 비밀번호 max, **삭제된 글은 작성자도 수정·삭제 불가(404)**
+- [x] **T112-S** 검색 와일드카드 이스케이프(`lib/escapeLike.ts`, 실제 DB로 `%`가 전 글에 매치됨을 확인한 뒤 수정) + 전용 Rate Limit. `pg_trgm`/tsvector 전환은 글이 많아질 때의 설계 메모로 dev-log에 기록(구현은 후속)
+
+### 9-C. 🟡 강화 (낮음 · 방어 심화)
+
+- [x] **T113-S** JWT `algorithms: ["HS256"]` 고정 + `issuer` 검증(발급·검증 모두), 리프레시 토큰은 `jti` 필수. (`audience`는 단일 서비스라 생략)
+- [x] **T114-S** `requireActiveAdmin`(DB에서 role/status/deletedAt 재확인)을 **관리자 라우터 전체**에 적용 — DB에서 강등하면 토큰이 살아있어도 즉시 403 확인
+- [x] **T115-S** `validateEnv.ts` 품질 검증 — 시크릿 32자 이상·예시값 패턴·ACCESS≠REFRESH·`CORS_ORIGIN`에 `*`/비-https 금지·`INTERNAL_API_SECRET`. **운영은 위반 시 기동 중단, 개발은 경고만**(약한 값/정상 값/개발 3가지 직접 확인)
+- [x] **T116-S** IP 해시를 HMAC-SHA256으로(`IP_HASH_SECRET` 선택, 없으면 `JWT_ACCESS_SECRET`에서 용도 라벨로 파생). ⚠️ 기존 `post_views` 해시와 달라져 각 방문자의 조회가 1회씩 다시 집계됨
+- [x] **T117-S** CORS 거부를 에러(500) 대신 경고 로그 + CORS 헤더 생략으로 처리. `origin` 없는 요청 허용은 유지(Next 서버 호출 필요, 인증 우회 아님 — 주석으로 명시)
+
+### 9-D. 🧹 운영·확인
+
+- [ ] **T118-S** 시크릿 노출 사고 후속 — ⏳ **사용자 판단 필요**: 세션 출력에 노출된 값(`backend/.env`의 JWT 시크릿 2종·DB 접속 정보, `onggi-shop/backend/.env`의 DB 비밀번호·JWT 시크릿, `onggi-shop/docs/08_manual_setup_guide.md:160`의 평문 DB 비밀번호)을 이 로그를 공유·보관한다면 **교체**. `.env` 접근 차단이 Bash grep에는 적용되지 않았으므로 `.claude/settings` deny 규칙 보강 검토, 저장소 시크릿 스캔(`gitleaks`) CI 추가 여부 결정
+- [x] **T119-S** 보안 회귀 테스트 + 문서화 — `scripts/security-test.mjs`(의존성 없음, 68개 점검: 코드 일치·헤더/CORS·로그인 한도·타이밍·토큰 회전/재사용 감지·sanitize·입력 검증·업로드·검색·인가). `SEC_READONLY=1`(운영용 읽기 전용), `SEC_SKIP_SPOOF=1` 지원. 가이드 `01`·`02`·`03`·`08`, `docs/04_api_endpoints.md`, README 갱신
+- [ ] **T120** (선택·후속) 이미 저장된 게시글 일괄 재 sanitize 스크립트 — 렌더 시 프론트가 같은 규칙으로 sanitize하므로 화면은 안전하지만, DB 원문에 옛 `style`/`iframe`이 남아 있을 수 있음(검색 미리보기·RSS는 태그를 제거해 영향 없음). `--dry-run` 지원 스크립트로 정리
+- [x] **9 문서화** 📄 `docs/dev-log/2026-12-09_phase9_security-hardening.md` + `content/posts/2026-12-09-build-my-blog-15-security-hardening.md`(DRAFT) 작성, 각 README 표 갱신
+
+> 🧭 **남은 순서**: T118(공유 전 선행 권장) → T120(선택) → 배포 후 `security-test.mjs` 실행.
+> 🧭 **일반 공개 전 필수였던 T102~T106은 모두 코드 완료** — 남은 것은 배포 환경변수 설정(`INTERNAL_API_SECRET`)과 마이그레이션 적용뿐.
 
 ---
 

@@ -48,3 +48,6 @@ summary: "목록 페이지에 보여줄 한 줄 요약"
 | [2026-10-31-build-my-blog-10-comment-system.md](./2026-10-31-build-my-blog-10-comment-system.md) | 기술 블로그를 직접 만들어보자 #10 — 대댓글, 게스트 댓글, 그리고 스팸 막기 | DRAFT |
 | [2026-10-31-build-my-blog-11-search-likes-dashboard.md](./2026-10-31-build-my-blog-11-search-likes-dashboard.md) | 기술 블로그를 직접 만들어보자 #11 — 검색, 좋아요, 그리고 숫자가 맞는 대시보드 | DRAFT |
 | [2026-10-31-build-my-blog-12-ai-writing-pipeline.md](./2026-10-31-build-my-blog-12-ai-writing-pipeline.md) | 기술 블로그를 직접 만들어보자 #12 — AI로 명세서와 글 초안 쓰기, 그리고 API 키 없이 테스트하기 | DRAFT (실사용 결과 보강 후 발행 — T087) |
+| [2026-12-04-build-my-blog-13-seo-og-image-accessibility.md](./2026-12-04-build-my-blog-13-seo-og-image-accessibility.md) | 기술 블로그를 직접 만들어보자 #13 — 검색에 잘 보이고, 누구나 읽을 수 있는 블로그 만들기 (SEO · OG 이미지 · 접근성) | DRAFT |
+| [2026-12-04-build-my-blog-14-deploy-prep-ci-security-audit.md](./2026-12-04-build-my-blog-14-deploy-prep-ci-security-audit.md) | 기술 블로그를 직접 만들어보자 #14 — 배포 전에 꼭 해봐야 할 것들: 안 켜지는 서버, 위조되는 IP, 치명적 취약점 | DRAFT |
+| [2026-12-09-build-my-blog-15-security-hardening.md](./2026-12-09-build-my-blog-15-security-hardening.md) | 기술 블로그를 직접 만들어보자 #15 — 내 블로그를 직접 공격해 보고 구멍을 막은 기록 (보안 점검) | DRAFT |

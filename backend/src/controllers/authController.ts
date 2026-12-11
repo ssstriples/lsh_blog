@@ -1,13 +1,9 @@
 import { Request, Response, NextFunction } from "express";
-import { prisma } from "@/lib/prisma";
 import { AppError } from "@/middlewares/errorHandler";
 import { signupSchema, loginSchema } from "@/schemas/authSchema";
 import { signupUser, loginUser } from "@/services/authService";
-import {
-  signAccessToken,
-  verifyRefreshToken,
-  REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
-} from "@/lib/jwt";
+import { signAccessToken, REFRESH_TOKEN_COOKIE_MAX_AGE_MS } from "@/lib/jwt";
+import { rotateRefreshToken, revokeByRawToken } from "@/services/refreshTokenService";
 
 const REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
 
@@ -62,6 +58,10 @@ export async function login(req: Request, res: Response, next: NextFunction) {
   }
 }
 
+/**
+ * 리프레시 토큰은 HttpOnly 쿠키(직접 호출하는 클라이언트) 또는 Cookie 헤더(NextAuth 서버)로 들어온다.
+ * 사용할 때마다 새 토큰으로 **회전**하므로 응답의 refreshToken(쿠키 + JSON)을 반드시 저장해야 한다.
+ */
 export async function refresh(req: Request, res: Response, next: NextFunction) {
   try {
     const token = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME];
@@ -70,28 +70,28 @@ export async function refresh(req: Request, res: Response, next: NextFunction) {
       throw new AppError("리프레시 토큰이 없습니다. 다시 로그인해주세요.", 401);
     }
 
-    let payload;
-    try {
-      payload = verifyRefreshToken(token);
-    } catch {
-      throw new AppError("리프레시 토큰이 유효하지 않습니다. 다시 로그인해주세요.", 401);
-    }
-
-    const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-
-    if (!user || user.status === "SUSPENDED") {
-      throw new AppError("계정을 사용할 수 없습니다. 다시 로그인해주세요.", 401);
-    }
-
+    const { user, refreshToken } = await rotateRefreshToken(token);
     const accessToken = signAccessToken({ sub: user.id, role: user.role });
 
-    res.status(200).json({ success: true, data: { accessToken } });
+    res.cookie(REFRESH_TOKEN_COOKIE_NAME, refreshToken, refreshCookieOptions);
+    res.status(200).json({ success: true, data: { accessToken, refreshToken } });
   } catch (err) {
     next(err);
   }
 }
 
-export async function logout(_req: Request, res: Response) {
-  res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, { path: "/api/auth/refresh" });
-  res.status(200).json({ success: true, message: "로그아웃되었습니다." });
+/**
+ * 로그아웃 — 서버에서 리프레시 토큰 체인을 폐기한다 (쿠키만 지우면 탈취된 토큰이 7일간 살아있다).
+ * Access Token이 이미 만료된 상태에서도 로그아웃이 되어야 하므로 로그인 검증(requireAuth)을 요구하지 않고,
+ * 폐기할 토큰을 쿠키 또는 바디의 refreshToken으로 받는다 (토큰 자체가 서명되어 있어 남이 대신 폐기할 수 없다).
+ */
+export async function logout(req: Request, res: Response, next: NextFunction) {
+  try {
+    const bodyToken = typeof req.body?.refreshToken === "string" ? req.body.refreshToken : undefined;
+    await revokeByRawToken(req.cookies?.[REFRESH_TOKEN_COOKIE_NAME] ?? bodyToken);
+    res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, { path: "/api/auth/refresh" });
+    res.status(200).json({ success: true, message: "로그아웃되었습니다." });
+  } catch (err) {
+    next(err);
+  }
 }

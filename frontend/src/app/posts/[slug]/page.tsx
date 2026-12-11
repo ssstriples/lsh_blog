@@ -1,55 +1,112 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Eye } from "lucide-react";
 
-import { apiFetch, ApiError } from "@/lib/api";
 import { renderPostContent } from "@/lib/renderPostContent";
+import { getPublishedPost } from "@/lib/posts";
+import { BASE_OPEN_GRAPH, RSS_ALTERNATE, SITE_NAME, absoluteUrl, toPlainText } from "@/lib/site";
 import { Badge } from "@/components/ui/badge";
 import { PostContent } from "@/components/post/PostContent";
 import { PostToc } from "@/components/post/PostToc";
 import { PostOwnerActions } from "@/components/post/PostOwnerActions";
 import { CommentSection } from "@/components/comment/CommentSection";
 import { LikeButton } from "@/components/post/LikeButton";
+import { ViewTracker } from "@/components/post/ViewTracker";
 import { formatDate } from "@/lib/formatDate";
 import type { PostDetail } from "@/types/post";
 
 // ISR — 60초마다 재검증, 그 사이엔 캐시된 정적 페이지를 제공한다.
 export const revalidate = 60;
 
-async function getPost(slug: string): Promise<PostDetail | null> {
-  try {
-    return await apiFetch<PostDetail>(`/api/posts/${slug}`, { next: { revalidate } });
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) return null;
-    throw err;
-  }
+/** 게시글별 메타 태그 — 검색 결과 제목/설명, SNS 공유 카드(OG 이미지는 같은 폴더의 opengraph-image.tsx) */
+export async function generateMetadata(props: PageProps<"/posts/[slug]">): Promise<Metadata> {
+  const { slug } = await props.params;
+  const post = await getPublishedPost(slug);
+  if (!post) return { title: "게시글을 찾을 수 없습니다", robots: { index: false } };
+
+  const description = toPlainText(post.content, 160);
+  const path = `/posts/${post.slug}`;
+
+  return {
+    title: post.title,
+    description,
+    alternates: { canonical: path, types: RSS_ALTERNATE },
+    openGraph: {
+      ...BASE_OPEN_GRAPH,
+      type: "article",
+      url: path,
+      title: post.title,
+      description,
+      publishedTime: post.publishedAt ?? undefined,
+      modifiedTime: post.updatedAt,
+      authors: [absoluteUrl(`/users/${post.author.id}`)],
+      tags: post.tags.map(({ tag }) => tag.name),
+    },
+    twitter: { card: "summary_large_image", title: post.title, description },
+  };
+}
+
+/** 검색엔진용 구조화 데이터 (schema.org BlogPosting) */
+function blogPostingJsonLd(post: PostDetail) {
+  const url = absoluteUrl(`/posts/${post.slug}`);
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: toPlainText(post.content, 160),
+    url,
+    mainEntityOfPage: url,
+    image: absoluteUrl(`/posts/${post.slug}/opengraph-image`),
+    datePublished: post.publishedAt ?? post.createdAt,
+    dateModified: post.updatedAt,
+    author: {
+      "@type": "Person",
+      name: post.author.name,
+      url: absoluteUrl(`/users/${post.author.id}`),
+    },
+    publisher: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
+    keywords: post.tags.map(({ tag }) => tag.name).join(", ") || undefined,
+    articleSection: post.category?.name,
+    inLanguage: "ko-KR",
+  };
 }
 
 export default async function PostDetailPage(props: PageProps<"/posts/[slug]">) {
   const { slug } = await props.params;
-  const post = await getPost(slug);
+  const post = await getPublishedPost(slug);
   if (!post) notFound();
 
   const { html, toc } = await renderPostContent(post.content);
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      {/* JSON.stringify는 "</script>" 같은 문자열을 막지 못한다 — "<"를 유니코드 이스케이프해 스크립트 탈출(XSS)을 차단 */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(blogPostingJsonLd(post)).replace(/</g, "\\u003c"),
+        }}
+      />
+      <ViewTracker postId={post.id} />
+
       <header className="flex flex-col gap-3 border-b pb-6">
-        <h1 className="text-3xl font-semibold tracking-tight">{post.title}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight break-words">{post.title}</h1>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+          <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
             <Link href={`/users/${post.author.id}`} className="hover:text-foreground font-medium">
               {post.author.name}
             </Link>
             {post.publishedAt && (
               <>
                 <span aria-hidden>·</span>
-                <span>{formatDate(post.publishedAt)}</span>
+                <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
               </>
             )}
             <span aria-hidden>·</span>
             <span className="inline-flex items-center gap-1">
-              <Eye className="h-4 w-4" />
+              <Eye className="h-4 w-4" aria-hidden />
+              <span className="sr-only">조회수</span>
               {post.viewCount}
             </span>
           </div>

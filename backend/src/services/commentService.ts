@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import DOMPurify from "isomorphic-dompurify";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { escapeLike } from "@/lib/escapeLike";
 import { AppError } from "@/middlewares/errorHandler";
 import type { AuthUser } from "@/middlewares/authMiddleware";
 import type { AdminCommentsQuery, CreateCommentInput } from "@/schemas/commentSchema";
@@ -210,9 +211,9 @@ export async function listAllCommentsForAdmin(query: AdminCommentsQuery) {
     ...(q
       ? {
           OR: [
-            { content: { contains: q, mode: "insensitive" } },
-            { guestName: { contains: q, mode: "insensitive" } },
-            { user: { name: { contains: q, mode: "insensitive" } } },
+            { content: { contains: escapeLike(q), mode: "insensitive" } },
+            { guestName: { contains: escapeLike(q), mode: "insensitive" } },
+            { user: { name: { contains: escapeLike(q), mode: "insensitive" } } },
           ],
         }
       : {}),

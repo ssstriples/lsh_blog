@@ -1,0 +1,93 @@
+name: CI
+
+# 푸시/PR마다 백엔드·프론트엔드의 타입체크·린트·빌드를 자동으로 돌린다 (T098)
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 같은 브랜치에 새 푸시가 들어오면 이전 실행은 취소 (러너 시간 절약)
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# 읽기 전용 토큰 — CI는 저장소를 수정할 일이 없다 (공급망 공격 시 피해 범위 축소)
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (typecheck + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm 버전은 package.json의 "packageManager" 필드(pnpm@10.33.0)를 따른다
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: backend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      # prisma generate는 DATABASE_URL이 "있기만 하면" 된다 (연결하지 않음) — 더미 값 사용
+      - name: Prisma Client 생성
+        run: pnpm exec prisma generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: 타입체크
+        run: pnpm exec tsc -p tsconfig.json --noEmit
+
+      # build = prisma generate + tsc + tsc-alias (배포 때와 같은 명령)
+      - name: 빌드
+        run: pnpm build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+  frontend:
+    name: Frontend (lint + typecheck + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: 린트
+        run: pnpm lint
+
+      - name: 타입체크
+        run: pnpm exec tsc --noEmit
+
+      # 백엔드 서버 없이도 빌드가 통과해야 한다 — sitemap/rss는 API에 닿지 못하면 빈 목록으로 폴백한다.
+      # 아래 값은 CI 전용 더미 값이며 실제 비밀이 아니다.
+      - name: 빌드
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:4100
+          NEXT_PUBLIC_SITE_URL: https://example.com
+          AUTH_SECRET: ci-dummy-secret-not-for-production
+          AUTH_URL: http://localhost:3000

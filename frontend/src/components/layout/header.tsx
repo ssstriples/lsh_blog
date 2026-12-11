@@ -22,11 +22,11 @@ export function Header() {
   return (
     <header className="bg-background/80 sticky top-0 z-40 w-full border-b backdrop-blur">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-        <Link href="/" className="font-semibold tracking-tight">
+        <Link href="/" className="shrink-0 font-semibold tracking-tight">
           lsh_blog
         </Link>
 
-        <nav className="flex items-center gap-2">
+        <nav className="flex min-w-0 items-center gap-1 sm:gap-2">
           <Button
             variant="ghost"
             size="icon"
@@ -46,10 +46,12 @@ export function Header() {
                 variant="ghost"
                 size="sm"
                 nativeButton={false}
+                aria-label="글쓰기"
                 render={
                   <Link href="/posts/new">
-                    <PenSquare className="mr-1 h-4 w-4" />
-                    글쓰기
+                    <PenSquare className="h-4 w-4 sm:mr-1" aria-hidden />
+                    {/* 좁은 화면에서는 아이콘만 (이름은 aria-label이 제공) */}
+                    <span className="hidden sm:inline">글쓰기</span>
                   </Link>
                 }
               />
@@ -57,8 +59,8 @@ export function Header() {
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
-                    <Button variant="outline" size="sm">
-                      {user.name}
+                    <Button variant="outline" size="sm" className="max-w-28 sm:max-w-48">
+                      <span className="truncate">{user.name}</span>
                     </Button>
                   }
                 />

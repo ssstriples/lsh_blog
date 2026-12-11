@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { AppError } from "@/middlewares/errorHandler";
+import { detectImageType } from "@/lib/imageSignature";
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -25,6 +26,11 @@ const multerUpload = multer({
 export function uploadImageMiddleware(req: Request, res: Response, next: NextFunction): void {
   multerUpload(req, res, (err) => {
     if (!err) {
+      // 🔐 클라이언트가 보낸 MIME 타입은 믿을 수 없다 — 실제 파일 내용(매직 넘버)이 이미지인지 서버가 직접 확인한다
+      if (req.file && !detectImageType(req.file.buffer)) {
+        next(new AppError("올바른 이미지 파일이 아닙니다. (jpeg, png, webp, gif만 가능)", 400));
+        return;
+      }
       next();
       return;
     }

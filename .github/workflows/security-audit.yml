@@ -1,0 +1,61 @@
+name: Security Audit
+
+# 의존성 취약점 점검 (T099)
+# - 의존성 파일(package.json / pnpm-lock.yaml)이 바뀌는 PR·푸시마다
+# - 코드가 안 바뀌어도 새 취약점이 공개될 수 있으므로 매주 월요일 09:00 KST(= 일요일 00:00 UTC)에 정기 실행
+# - 수동 실행(workflow_dispatch) 가능
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/package.json"
+      - "backend/pnpm-lock.yaml"
+      - "frontend/package.json"
+      - "frontend/pnpm-lock.yaml"
+      - ".github/workflows/security-audit.yml"
+  pull_request:
+    paths:
+      - "backend/package.json"
+      - "backend/pnpm-lock.yaml"
+      - "frontend/package.json"
+      - "frontend/pnpm-lock.yaml"
+      - ".github/workflows/security-audit.yml"
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: pnpm audit (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false # 한쪽이 실패해도 다른 쪽 결과를 끝까지 본다
+      matrix:
+        package: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ${{ matrix.package }}/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # 운영(런타임)에 실제로 들어가는 의존성에서 moderate 이상이 나오면 실패시킨다.
+      # 개발 도구(devDependencies)는 서버에 배포되지 않으므로 아래 "참고용" 단계에서 따로 본다.
+      - name: 운영 의존성 감사 (moderate 이상이면 실패)
+        run: pnpm audit --prod --audit-level=moderate
+
+      # 참고용 — 실패시키지 않고 로그에만 남긴다 (개발 도구의 취약점은 배포물에 영향이 없다)
+      - name: 개발 의존성 포함 전체 감사 (참고용)
+        run: pnpm audit --audit-level=high
+        continue-on-error: true

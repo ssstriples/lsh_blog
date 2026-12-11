@@ -1,3 +1,5 @@
+import { internalApiHeaders } from "@/lib/internalApi";
+
 /** 백엔드 Express API 서버의 Base URL */
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
 
@@ -32,6 +34,8 @@ export async function apiFetch<T>(
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      // 서버(SSR/ISR/메타데이터)에서 호출할 때만 내부 호출 헤더가 붙는다 — 브라우저에서는 env가 없어 빈 객체
+      ...(typeof window === "undefined" ? internalApiHeaders() : {}),
       ...headers,
     },
   });

@@ -19,6 +19,14 @@ import searchRouter from "@/routes/searchRoutes";
 export function createApp() {
   const app = express();
 
+  // 🔐 리버스 프록시(Railway 등) 뒤에서는 모든 요청의 소켓 IP가 프록시 주소가 된다 → Rate Limit이 전 사용자에게 공유되고 조회수 IP 중복 방지가 무력화된다.
+  // TRUST_PROXY_HOPS = 서버 앞에 있는 "신뢰하는 프록시" 개수. 운영(NODE_ENV=production) 기본 1, 로컬 개발은 0(프록시 없음).
+  // 실제보다 크게 잡으면 클라이언트가 X-Forwarded-For로 IP를 위조할 수 있으니 배포 환경에 맞는 값만 쓴다.
+  const trustProxyHops = Number(
+    process.env.TRUST_PROXY_HOPS ?? (process.env.NODE_ENV === "production" ? 1 : 0),
+  );
+  app.set("trust proxy", Number.isInteger(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 0);
+
   // 🔐 보안 헤더 (XSS, clickjacking 등 방지)
   app.use(helmet());
 

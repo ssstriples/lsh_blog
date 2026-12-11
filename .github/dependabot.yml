@@ -1,0 +1,28 @@
+# Dependabot — 의존성/액션 버전을 정기적으로 확인해 업데이트 PR을 자동으로 만들어준다.
+# 보안 취약점 패치 PR은 이 설정과 무관하게(저장소 Settings → Code security에서 켜면) 별도로 올라온다.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

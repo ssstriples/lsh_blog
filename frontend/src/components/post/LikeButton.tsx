@@ -19,7 +19,6 @@ export function LikeButton({ postId }: { postId: string }) {
     <Button
       variant="outline"
       aria-pressed={liked}
-      aria-label={liked ? `좋아요 취소 (현재 ${likeCount}개)` : `좋아요 (현재 ${likeCount}개)`}
       disabled={!data || toggleMutation.isPending}
       onClick={() =>
         toggleMutation.mutate(undefined, { onError: (err) => toast.error(err.message) })
@@ -30,6 +29,8 @@ export function LikeButton({ postId }: { postId: string }) {
         className={cn("h-4 w-4 transition-colors", liked && "fill-red-500 text-red-500")}
         aria-hidden
       />
+      {/* 이름은 "좋아요 3"처럼 화면에 보이는 숫자를 포함해야 한다 (WCAG 2.5.3). 눌림 상태는 aria-pressed가 알린다 */}
+      <span className="sr-only">좋아요</span>
       <span>{likeCount}</span>
     </Button>
   );

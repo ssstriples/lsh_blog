@@ -5,12 +5,21 @@ import { getLikeStatus, toggleLike, type LikeIdentity } from "@/services/likeSer
 const GUEST_ID_COOKIE_NAME = "guestId";
 const GUEST_ID_PATTERN = /^[0-9a-f-]{36}$/; // crypto.randomUUID() 형식만 신뢰한다
 
+/**
+ * 쿠키 SameSite 정책 — 기본 "lax".
+ * 프론트와 백엔드가 같은 사이트(같은 등록 도메인, 예: blog.example.com ↔ api.example.com, 또는 localhost 포트만 다름)면 Lax로 충분하다.
+ * 기본 제공 도메인끼리(예: *.vercel.app ↔ *.up.railway.app)는 서로 다른 사이트라 Lax 쿠키가 fetch에 실리지 않는다 →
+ * 임시로 GUEST_COOKIE_SAMESITE=none 으로 두면 동작하지만, Safari/Firefox 등은 서드파티 쿠키를 막으므로 커스텀 도메인(T100) 연결을 권장한다.
+ */
+const guestCookieSameSite: CookieOptions["sameSite"] =
+  process.env.GUEST_COOKIE_SAMESITE === "none" ? "none" : "lax";
+
 const guestIdCookieOptions: CookieOptions = {
   httpOnly: true, // JS에서 읽을 필요가 없다 — 서버만 식별용으로 사용
-  secure: process.env.NODE_ENV === "production",
-  // 프론트(:3000)와 백엔드(:4100)는 포트만 다른 "같은 사이트"라 Lax로 fetch에 실린다.
-  // ⚠️ 배포 시 프론트/백엔드 도메인이 서로 다르면(cross-site) "none" + secure로 바꿔야 한다 (Phase 8).
-  sameSite: "lax",
+  // SameSite=None은 Secure 필수 — none일 때는 개발 환경이어도 secure를 켠다
+  secure: process.env.NODE_ENV === "production" || guestCookieSameSite === "none",
+  // 로컬: 프론트(:3000)와 백엔드(:4100)는 포트만 다른 "같은 사이트"라 Lax로 fetch에 실린다.
+  sameSite: guestCookieSameSite,
   path: "/api/posts", // 좋아요 라우트에만 실려 가도록 범위를 좁힌다
   maxAge: 365 * 24 * 60 * 60 * 1000, // 1년
 };

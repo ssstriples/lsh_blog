@@ -35,19 +35,22 @@ export function Pagination({
     <nav className="flex items-center justify-center gap-1" aria-label="페이지네이션">
       <Link
         href={hrefFor(Math.max(1, page - 1))}
+        aria-label="이전 페이지"
         aria-disabled={page <= 1}
+        tabIndex={page <= 1 ? -1 : undefined}
         className={cn(
           buttonVariants({ variant: "outline", size: "icon-sm" }),
           page <= 1 && "pointer-events-none opacity-50",
         )}
       >
-        <ChevronLeft className="h-4 w-4" />
+        <ChevronLeft className="h-4 w-4" aria-hidden />
       </Link>
 
       {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
         <Link
           key={p}
           href={hrefFor(p)}
+          aria-current={p === page ? "page" : undefined}
           className={cn(
             buttonVariants({ variant: p === page ? "default" : "outline", size: "icon-sm" }),
           )}
@@ -58,13 +61,15 @@ export function Pagination({
 
       <Link
         href={hrefFor(Math.min(totalPages, page + 1))}
+        aria-label="다음 페이지"
         aria-disabled={page >= totalPages}
+        tabIndex={page >= totalPages ? -1 : undefined}
         className={cn(
           buttonVariants({ variant: "outline", size: "icon-sm" }),
           page >= totalPages && "pointer-events-none opacity-50",
         )}
       >
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight className="h-4 w-4" aria-hidden />
       </Link>
     </nav>
   );

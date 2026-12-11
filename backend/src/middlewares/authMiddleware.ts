@@ -90,3 +90,22 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction): 
   }
   next();
 }
+
+/**
+ * 관리자 라우트용 — JWT의 role은 발급 시점(최대 15분 전) 값이라, 관리자를 강등·정지·삭제해도 토큰이 살아있는 동안 권한이 남는다.
+ * 그래서 DB에서 "지금도 활성 관리자인지" 다시 확인한다. requireAuth, requireAdmin 이후에 사용해야 함.
+ */
+export async function requireActiveAdmin(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.id },
+      select: { role: true, status: true, deletedAt: true },
+    });
+    if (!user || user.deletedAt || user.status === "SUSPENDED" || user.role !== "ADMIN") {
+      throw new AppError("관리자만 접근할 수 있습니다.", 403);
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+}

@@ -1,8 +1,10 @@
 import { Prisma, UserStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { escapeLike } from "@/lib/escapeLike";
 import { logger } from "@/lib/logger";
 import { AppError } from "@/middlewares/errorHandler";
 import type { AuthUser } from "@/middlewares/authMiddleware";
+import { revokeAllForUser } from "@/services/refreshTokenService";
 import type { AdminUsersQuery } from "@/schemas/adminSchema";
 
 /** ⚠️ password는 절대 select하지 않는다 */
@@ -31,8 +33,8 @@ export async function listUsersForAdmin(query: AdminUsersQuery) {
     ...(q
       ? {
           OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { email: { contains: q, mode: "insensitive" } },
+            { name: { contains: escapeLike(q), mode: "insensitive" } },
+            { email: { contains: escapeLike(q), mode: "insensitive" } },
           ],
         }
       : {}),
@@ -86,6 +88,9 @@ export async function updateUserStatus(actor: AuthUser, targetId: string, status
     data: { status },
     select: ADMIN_USER_SELECT,
   });
+
+  // 🔐 정지하면 이미 발급된 리프레시 토큰(모든 기기의 세션)도 즉시 폐기한다
+  if (status === "SUSPENDED") await revokeAllForUser(targetId);
 
   // 🔐 보안 로그 — 누가 누구를 정지/해제했는지 남긴다
   logger.warn(`[관리자] 회원 상태 변경: ${target.email} (${targetId}) → ${status} by ${actor.id}`);

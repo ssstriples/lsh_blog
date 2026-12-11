@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { Prisma } from "@prisma/client";
 import { logger } from "@/lib/logger";
 
 export class AppError extends Error {
@@ -37,6 +38,21 @@ export function errorHandler(
     logger.warn(`[${req.method} ${req.originalUrl}] ${err.message}`);
     res.status(bodyParserError.status).json({ success: false, message: bodyParserError.message });
     return;
+  }
+
+  // Prisma의 "대상 없음/제약 위반" 에러는 서버 오류(500)가 아니라 요청 문제이므로 알맞은 4xx로 응답한다 (내부 정보는 노출하지 않는다)
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    const mapped: Record<string, { status: number; message: string }> = {
+      P2025: { status: 404, message: "요청하신 리소스를 찾을 수 없습니다." },
+      P2003: { status: 400, message: "연결된 대상이 존재하지 않습니다." },
+      P2002: { status: 409, message: "이미 존재하는 값입니다." },
+    };
+    const hit = mapped[err.code];
+    if (hit) {
+      logger.warn(`[${req.method} ${req.originalUrl}] Prisma ${err.code}`);
+      res.status(hit.status).json({ success: false, message: hit.message });
+      return;
+    }
   }
 
   const statusCode = err instanceof AppError ? err.statusCode : 500;
