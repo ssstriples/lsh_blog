@@ -32,7 +32,7 @@
 - [ ] 글 1~2편 발행 (꾸준함이 SEO의 절반)
 
 ### 매월
-- [ ] **비용 확인**: Railway(Usage), Vercel(Usage), Anthropic(Spend), 도메인 갱신일
+- [ ] **비용 확인**: Railway(Usage), Vercel(Usage), Cloudinary(저장/대역폭), Anthropic(Spend), 도메인 갱신일
 - [ ] 백업 복구 연습 1회 ([§4](#4-데이터db-운영) — 복구해 본 적 없는 백업은 백업이 아님)
 - [ ] `pnpm outdated`로 Dependabot이 못 올리는 메이저 업데이트 점검 (Next, Prisma, Zod, TipTap)
 - [ ] PageSpeed Insights로 홈·글 상세 재측정 (모바일 90+ 유지)
@@ -63,7 +63,7 @@
 - `/health` 2회 연속 실패 (DB 연결 끊김 포함)
 - 5xx 비율 급증 (Sentry 알림 규칙)
 - 로그인 실패 급증 — 코드에 이미 로그인 성공/실패 **보안 로그**를 남기고 있으므로, 로그 검색 도구가 생기면 `로그인 실패` 키워드 알림 추가
-- 월 비용이 예상의 2배 (Railway·Anthropic 각각 한도/알림)
+- 월 비용이 예상의 2배 (Railway·Anthropic·Cloudinary 각각 한도/알림)
 
 ---
 
@@ -75,10 +75,10 @@ Helmet(API), CORS 화이트리스트, 전역/로그인/가입/댓글/좋아요/A
 ### 운영 중 해야 할 것
 | 항목 | 방법 |
 |---|---|
-| 계정 보안 | GitHub·Railway·Vercel·Anthropic·도메인 등록처 **전부 2FA**(가능하면 passkey/앱 OTP). 복구 코드 오프라인 보관 |
+| 계정 보안 | GitHub·Railway·Vercel·Cloudinary·Anthropic·도메인 등록처 **전부 2FA**(가능하면 passkey/앱 OTP). 복구 코드 오프라인 보관 |
 | 비밀 관리 | 비밀번호 관리자(1Password/Bitwarden)에 운영 키 저장. `.env`는 커밋 금지(이미 `.gitignore`). GitHub **Secret scanning + Push protection** 켜기 |
-| 키 유출 시 | 즉시 **폐기/재발급 → 새 값 배포 → 이전 값 무효 확인**. JWT 시크릿 교체 시 모든 로그인 세션이 끊김(정상). Anthropic 키는 대시보드에서 revoke |
-| 키 정기 교체 | JWT·`AUTH_SECRET`은 분기~반기 1회 또는 의심 시. Anthropic 키는 팀원 변경·노트북 분실 시 |
+| 키 유출 시 | 즉시 **폐기/재발급 → 새 값 배포 → 이전 값 무효 확인**. JWT 시크릿 교체 시 모든 로그인 세션이 끊김(정상). Cloudinary/Anthropic 키는 대시보드에서 revoke |
+| 키 정기 교체 | JWT·`AUTH_SECRET`은 분기~반기 1회 또는 의심 시. Anthropic/Cloudinary 키는 팀원 변경·노트북 분실 시 |
 | 최소 권한 | 관리자 계정은 본인만. 테스트용 계정은 일반 회원으로. Railway/Vercel에 다른 사람을 초대할 때 역할 최소화 |
 | 의존성 | Dependabot 머지 습관 + 월 1회 메이저 업데이트 점검. 치명적 권고(`critical`)는 즉시 대응 |
 
@@ -105,7 +105,7 @@ pg_dump "$DATABASE_URL" --format=custom --file="lsh_blog_$(date +%F).dump"
 # 복구 연습(빈 DB에): pg_restore --no-owner --dbname="$NEW_DATABASE_URL" lsh_blog_YYYY-MM-DD.dump
 ```
 - 덤프 파일에는 **회원 이메일·해시**가 있으므로 암호화/접근 제한된 곳에만 보관.
-- 업로드 이미지(`UPLOAD_DIR` 폴더)는 DB 백업에 포함되지 않습니다 → **폴더를 따로 백업**. 윈도우 PC 운영은 [10번 §8](./10-self-host-windows-desktop.md#8-운영)의 스크립트가 함께 복사합니다.
+- Cloudinary 이미지는 DB 백업에 포함되지 않습니다 → 원본을 따로 보관(원고 작성 폴더)하거나 Cloudinary 백업 옵션 확인.
 
 ### 마이그레이션 안전 수칙
 1. 로컬에서 `prisma migrate dev` → 마이그레이션 SQL **읽어보기**(DROP/데이터 손실 여부)
@@ -118,7 +118,7 @@ pg_dump "$DATABASE_URL" --format=custom --file="lsh_blog_$(date +%F).dump"
 |---|---|---|
 | `post_views` | **IP 해시 1행씩 영구 누적** (정리 코드 없음). 대시보드 14일 추이에 필요한 건 최근 데이터뿐 | 90일 지난 행 삭제하는 주기 작업(Railway Cron/GitHub Actions). 단, 중복 방지 유니크 제약이 풀려 같은 IP가 다시 +1 가능 — 허용 가능한 트레이드오프인지 결정. 장기 통계가 필요하면 일별 집계 테이블로 롤업 |
 | 소프트 삭제된 글/댓글 | 계속 남음(복구 가능성) | 분기마다 N개월 지난 것 영구 삭제 정책 결정 |
-| 고아 이미지(`UPLOAD_DIR`) | 글에서 지우거나 업로드만 하고 저장 안 한 이미지가 남음 | 월 1회 "DB에 없는 URL" 목록화 후 삭제 스크립트 (연/월 폴더로 나뉘어 있음) |
+| Cloudinary 고아 이미지 | 글에서 지우거나 업로드만 하고 저장 안 한 이미지가 남음 | 월 1회 "DB에 없는 URL" 목록화 후 삭제 스크립트 (또는 업로드 시 폴더/태그 규칙) |
 | 인덱스 | 글/댓글이 수천 건이 되면 검색(`ILIKE '%…%'`)이 느려짐 | §6의 검색 개선(`pg_trgm` GIN 인덱스) |
 
 ### 환경 분리 (권장)
@@ -139,9 +139,9 @@ pg_dump "$DATABASE_URL" --format=custom --file="lsh_blog_$(date +%F).dump"
 | 로그인이 갑자기 전원 실패 | `JWT_*`/`AUTH_SECRET` 최근 변경 여부 | 값이 다르면 복원. (의도한 교체라면 재로그인 안내) |
 | 스팸 댓글 폭주 | `/admin/comments` | 즉시 삭제 → 반복되면 해당 IP 대역은 Railway/Cloudflare에서 차단, Turnstile 도입(§3) |
 | 잘못된 글을 발행/민감정보 노출 | — | `/admin/posts`에서 **비공개 전환**(즉시, 상세는 서버 액션으로 재검증) → 이미 검색엔진에 노출됐다면 Search Console "URL 삭제" 요청, 노출된 비밀은 **폐기/재발급** |
-| **비밀키 유출 의심** | GitHub Secret scanning 알림, 이상 사용량 | §3 "키 유출 시" 순서. Anthropic은 사용 내역 확인 |
+| **비밀키 유출 의심** | GitHub Secret scanning 알림, 이상 사용량 | §3 "키 유출 시" 순서. Anthropic/Cloudinary는 사용 내역 확인 |
 | 배포 마이그레이션 실패 | Railway Pre-deploy 로그 | 서비스는 이전 버전 유지됨. 마이그레이션 SQL 수정 후 재배포. 부분 적용되었으면 백업 기준으로 판단 |
-| 디스크 부족/Anthropic 한도 초과 | 서버 디스크 여유, Anthropic 대시보드 | 여유가 1GB 아래면 업로드가 507로 거절됨 → 디스크 정리. AI는 Spend limit 때문에 막힌 것이므로 한도 조정 |
+| Cloudinary/Anthropic 한도 초과 | 각 대시보드 | 업로드 실패는 사용자에게 메시지 노출됨 → 한도 상향/정리. AI는 Spend limit 때문에 막힌 것이므로 한도 조정 |
 | sitemap/rss가 비었거나 옛 주소 | `NEXT_PUBLIC_SITE_URL`, 빌드 시점 백엔드 상태 | 값 수정 → **캐시 없이 Redeploy** (최대 1시간 후 자동 갱신도 됨) |
 
 > 장애가 끝나면 **5줄 사후 기록**(무엇이/언제/원인/조치/재발방지)을 `docs/dev-log/`에 남기세요. 블로그 소재로도 훌륭합니다.
@@ -270,7 +270,7 @@ OG 이미지 디자인 다듬기(카테고리별 색), 글 공유 버튼, 읽는
 ### 법적/정책 (한국 기준, 일반 정보이며 법률 자문이 아닙니다)
 | 항목 | 현재 | 해야 할 일 |
 |---|---|---|
-| **개인정보처리방침** | 없음 | 수집 항목(이메일, 닉네임, 비밀번호 해시, IP 해시, 게스트 댓글 닉네임), 목적, 보관기간, 위탁(Vercel·Railway·Prisma, AI 사용 시 Anthropic), 파기 방법, 문의처를 담은 `/privacy` 페이지를 푸터에 링크 |
+| **개인정보처리방침** | 없음 | 수집 항목(이메일, 닉네임, 비밀번호 해시, IP 해시, 게스트 댓글 닉네임), 목적, 보관기간, 위탁(Vercel·Railway·Cloudinary·Prisma, AI 사용 시 Anthropic), 파기 방법, 문의처를 담은 `/privacy` 페이지를 푸터에 링크 |
 | **이용약관** | 없음 | 게시물 저작권(작성자 귀속), 금지 행위, 관리자 삭제 권한 |
 | **쿠키 고지** | 없음 | `guestId`(좋아요), 세션 쿠키는 서비스 제공에 필수라 동의 배너 필요성은 낮지만 방침에 명시. 분석 도구를 쓴다면 쿠키 없는 도구 선택이 간단 |
 | **회원 탈퇴 수단** | 없음 | §6 P1 |

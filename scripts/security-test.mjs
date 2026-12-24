@@ -10,7 +10,7 @@
  *
  * ⚠️ 주의
  * - 테스트용 회원/게시글을 실제로 만든다(이메일 `sectest-…@example.com`, 제목 `[sectest]`). 게시글은 끝에 스스로 삭제(소프트 삭제)하지만
- *   회원 행과 업로드 점검용 이미지(1x1 PNG 1장, UPLOAD_DIR)는 남는다. **개발/스테이징 DB에서 실행**하고, 운영에서는 읽기 전용 항목(헤더·CORS)만 돌리려면 SEC_READONLY=1 을 쓴다.
+ *   회원 행은 남는다. **개발/스테이징 DB에서 실행**하고, 운영에서는 읽기 전용 항목(헤더·CORS)만 돌리려면 SEC_READONLY=1 을 쓴다.
  * - 리프레시 토큰 재사용 감지 점검은 유예 시간(10초)을 기다린다 → 전체 약 20~30초.
  * - "비밀값 없는 헤더 위조" 점검은 이 PC의 **실제 IP** 로그인 한도(15분)를 일부러 소진시킨다. 로컬 서버에서 실행했다면 직후 15분간
  *   같은 PC에서의 로그인이 429가 된다(서버를 재시작하면 메모리 한도가 초기화된다). 운영/공용 서버에서는 SEC_SKIP_SPOOF=1 로 건너뛴다.
@@ -282,11 +282,8 @@ await section("입력 검증 (T109 · T111)", async () => {
   const post = (extra) => api("POST", "/api/posts", { token: u.token, body: { ...base, ...extra } });
 
   check("썸네일: 외부 임의 URL 거부 (400)", (await post({ thumbnailUrl: "https://evil.example/pixel.png" })).status === 400);
-  const uploadName = "3f2b8c1e-0d4a-4b6f-9a51-7c2e8d9f0a1b";
-  check("썸네일: 다른 도메인의 /uploads 주소 거부 (400)", (await post({ thumbnailUrl: `https://evil.example/uploads/2026/12/${uploadName}.png` })).status === 400);
-  check("썸네일: //로 시작하는 외부 주소 거부 (400)", (await post({ thumbnailUrl: `//evil.example/uploads/2026/12/${uploadName}.png` })).status === 400);
-  check("썸네일: 상위 폴더(..) 경로 거부 (400)", (await post({ thumbnailUrl: "/uploads/../api/auth/logout" })).status === 400);
-  check("썸네일: 이미지가 아닌 확장자 거부 (400)", (await post({ thumbnailUrl: `/uploads/2026/12/${uploadName}.html` })).status === 400);
+  check("썸네일: 다른 Cloudinary 계정 URL 거부 (400)", (await post({ thumbnailUrl: "https://res.cloudinary.com/someone-else-xyz/image/upload/a.png" })).status === 400);
+  check("썸네일: http 거부 (400)", (await post({ thumbnailUrl: "http://res.cloudinary.com/x/a.png" })).status === 400);
   check("썸네일: javascript: 거부 (400)", (await post({ thumbnailUrl: "javascript:alert(1)" })).status === 400);
   check("태그 31자 거부 (400)", (await post({ tags: ["a".repeat(31)] })).status === 400);
   check("예약 슬러그 'feed' 거부 (400)", (await post({ slug: "feed" })).status === 400);
@@ -354,44 +351,15 @@ await section("댓글·조회·태그 — 전체 비평 후속 (Phase 10)", asyn
 await section("업로드 — 파일 내용 검증 (T107)", async () => {
   const u = await newUser();
   const boundary = "----sectest" + rand();
-  const upload = (content, filename, token) => {
-    const raw = Buffer.concat([
-      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="${filename}"\r\nContent-Type: image/png\r\n\r\n`),
-      content,
-      Buffer.from(`\r\n--${boundary}--\r\n`),
-    ]);
-    return api("POST", "/api/posts/upload-image", { token, raw, body: true, headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` } });
-  };
-  const html = Buffer.from("<html><script>alert(1)</script></html> 이것은 PNG가 아닙니다");
-  const res = await upload(html, "evil.png", u.token);
-  check("MIME만 image/png로 속인 HTML 파일 → 400 (저장되지 않음)", res.status === 400, `${res.status} ${JSON.stringify(res.json)}`);
-  check("비로그인 업로드 401", (await upload(html, "evil.png")).status === 401);
-
-  // 진짜 PNG를 악의적인 파일명으로 올려도 서버가 정한 이름·확장자로만 저장된다
-  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-  const ok = await upload(png, "../../evil.html", u.token);
-  const url = ok.json?.data?.url ?? "";
-  check("정상 PNG 업로드 201, 주소는 /uploads/연/월/UUID.png", ok.status === 201 && /^\/uploads\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.png$/.test(url), `${ok.status} ${JSON.stringify(ok.json)}`);
-
-  for (const [name, origin] of [["백엔드", API], ...(WEB ? [["프론트 경유", WEB]] : [])]) {
-    const img = await fetch(origin + url);
-    const same = Buffer.from(await img.arrayBuffer()).equals(png);
-    check(`${name}: 올린 이미지가 그대로 열림 (image/png)`, img.status === 200 && same && img.headers.get("content-type") === "image/png", `${img.status} ${img.headers.get("content-type")}`);
-    check(`${name}: nosniff + CSP sandbox (직접 열어도 스크립트 실행 불가)`, img.headers.get("x-content-type-options")?.startsWith("nosniff") && /sandbox/.test(img.headers.get("content-security-policy") ?? ""), img.headers.get("content-security-policy"));
-  }
-  if (WEB) {
-    const optimized = await fetch(`${WEB}/_next/image?url=${encodeURIComponent(url)}&w=640&q=75`);
-    check("프론트: 썸네일 최적화(/_next/image) 200", optimized.status === 200, `${optimized.status} ${await optimized.text().then((t) => t.slice(0, 80))}`);
-  }
-
-  const withThumb = await api("POST", "/api/posts", { token: u.token, body: { title: "[sectest] thumbnail", content: `<p><img src="${url}"></p>`, thumbnailUrl: url } });
-  const saved = (await api("GET", `/api/posts/${withThumb.json?.data?.id}/edit`, { token: u.token })).json?.data; // 생성 응답에는 본문이 없다
-  check("업로드한 주소는 썸네일·본문에 쓸 수 있음", withThumb.status === 201 && saved?.thumbnailUrl === url && saved?.content?.includes(url), `${withThumb.status} ${JSON.stringify(saved)}`);
-  if (withThumb.status === 201) await api("DELETE", `/api/posts/${withThumb.json.data.id}`, { token: u.token });
-
-  // 업로드 폴더 밖의 파일(소스, .env)과 폴더 목록은 열리지 않는다
-  const outside = await Promise.all(["/uploads/", "/uploads/..%2fpackage.json", "/uploads/..%5cpackage.json", "/uploads/%2e%2e/.env", "/uploads/.env"].map(async (p) => [p, (await fetch(API + p)).status]));
-  check("폴더 목록·상위 폴더 파일 접근 → 404", outside.every(([, status]) => status === 404), JSON.stringify(outside));
+  const body = Buffer.concat([
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="evil.png"\r\nContent-Type: image/png\r\n\r\n`),
+    Buffer.from("<html><script>alert(1)</script></html> 이것은 PNG가 아닙니다"),
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  const res = await api("POST", "/api/posts/upload-image", { token: u.token, raw: body, body: true, headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` } });
+  check("MIME만 image/png로 속인 HTML 파일 → 400 (Cloudinary로 전달되지 않음)", res.status === 400, `${res.status} ${JSON.stringify(res.json)}`);
+  const noAuth = await api("POST", "/api/posts/upload-image", { raw: body, body: true, headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` } });
+  check("비로그인 업로드 401", noAuth.status === 401);
 });
 
 // ────────────────────────────────────────────────────────────────

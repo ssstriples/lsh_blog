@@ -15,8 +15,6 @@ import categoryRouter from "@/routes/categoryRoutes";
 import tagRouter from "@/routes/tagRoutes";
 import commentRouter from "@/routes/commentRoutes";
 import searchRouter from "@/routes/searchRoutes";
-import { createUploadRouter } from "@/routes/uploadRoutes";
-import { UPLOAD_URL_PREFIX } from "@/lib/uploadStorage";
 
 export function createApp() {
   const app = express();
@@ -31,10 +29,6 @@ export function createApp() {
 
   // 🔐 보안 헤더 (XSS, clickjacking 등 방지)
   app.use(helmet());
-
-  // 🖼️ 업로드 이미지 — 전역 Rate Limit보다 먼저 둔다. 이미지 요청은 Next 서버를 거쳐 오므로 백엔드에는 모두 같은 IP로 보이고,
-  // 한도를 적용하면 방문자 전체가 15분 300장을 나눠 쓰게 된다.
-  app.use(UPLOAD_URL_PREFIX, createUploadRouter());
 
   // 🔐 CORS — 허용된 출처만 API 접근 가능
   app.use(cors(corsOptions));

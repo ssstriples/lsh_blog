@@ -65,7 +65,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 - [ ] 운영 `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`
 - [ ] 운영 `INTERNAL_API_SECRET` (백엔드·프론트 **같은 값**, 32자 이상)
 - [ ] 운영 `AUTH_SECRET`
-- [ ] 이미지 저장 폴더(`UPLOAD_DIR`)로 쓸 디스크 또는 볼륨
+- [ ] Cloudinary 3종 값 (로컬 `backend/.env`에서 복사 — 직접 열어서)
 - [ ] GitHub 저장소가 최신으로 push되어 있음 (`git push`)
 
 ## 막혔을 때

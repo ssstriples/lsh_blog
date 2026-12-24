@@ -332,17 +332,7 @@
 - [x] **T126** 공통 화면 — 한국어 404·오류 화면(`not-found.tsx`, `error.tsx`), 403 홈 링크, 본문 바로가기, 터치 영역 40px, 아이콘(`icon.svg`)
 - [x] **T127** 회귀 테스트·CI — `security-test.mjs` 68 → 78개, `ci.yml`에 `next typegen` 추가(깨끗한 환경에서 타입체크가 실패하던 문제)
 - [ ] **T128** (후속) 새 글 탭 두 개가 같은 원고 보관함을 공유하는 문제, 댓글 목록 페이지 나누기
-- [x] **T129** 자체 호스팅(윈도우 PC + Cloudflare Tunnel) 대비 — `lib/internalApi.ts`(Vercel이 아니면 `CF-Connecting-IP`만 신뢰 → 로그인 IP 한도 우회 차단), `lib/api.ts`(서버 전용 `INTERNAL_API_URL`로 백엔드 직접 호출). 🧭 [`10`](./docs/guides/10-self-host-windows-desktop.md)
 - [x] **10 문서화** 📄 `docs/dev-log/2026-12-24_phase10_full-review-fixes.md` + `docs/dev-log/2026-12-24_phase10_review-findings.md`(지적 45건과 처리 결과) + `content/posts/2026-12-24-build-my-blog-16-expert-review.md`(DRAFT)
-
----
-
-## 🖼️ PHASE 11 — 이미지 저장소를 서버 디스크로 (2026-12-24)
-
-- [x] **T130** Cloudinary 제거, 업로드 이미지를 서버 디스크에 저장 — `lib/uploadStorage.ts`(폴더·주소 규칙, 기동 시 쓰기 확인), `services/uploadService.ts`(UUID 이름, 디스크 여유 확인), `routes/uploadRoutes.ts`(`GET /uploads/*`), `next.config.ts`(`rewrites`·CSP·`localPatterns`). 운영 필수 환경변수 `UPLOAD_DIR` 추가
-- [x] **T130-S** 업로드 보안 회귀 테스트 — `security-test.mjs` 78 → 88개 (파일명 위조, 폴더 밖 접근, nosniff·CSP sandbox, 썸네일 주소 검증)
-- [ ] **T131** (후속·선택) 글에서 쓰지 않는 업로드 이미지 정리 스크립트
-- [x] **11 문서화** 📄 `docs/dev-log/2026-12-24_phase11_image-storage-on-disk.md` + `content/posts/2026-12-24-build-my-blog-17-self-hosted-image-storage.md`(DRAFT)
 
 ---
 

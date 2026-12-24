@@ -58,7 +58,7 @@
 | `sitemap.xml`/`rss.xml`이 비어 있음 | 빌드 시 백엔드가 꺼져 있었음 → 백엔드 확인 후 Vercel에서 **Redeploy** (캐시 없이) |
 | sitemap 주소가 `localhost` | `NEXT_PUBLIC_SITE_URL`을 비워 두었는데도 그렇다면 Vercel 설정의 "Automatically expose System Environment Variables"가 꺼져 있음 → 켜거나 `NEXT_PUBLIC_SITE_URL`을 직접 입력 후 재배포 |
 | OG 이미지에서 한글이 안 보임 | 빌드/런타임 서버가 Google Fonts에 접속하지 못한 경우(이때는 라틴 문자만 있는 카드로 안전하게 대체됨). 보통 일시적 — 잠시 후 다시 확인 |
-| 이미지(썸네일)가 안 보임 | `/uploads/*`는 빌드할 때의 `NEXT_PUBLIC_API_URL`로 전달됨(`next.config.ts`의 `rewrites`) → 백엔드 주소를 바꿨다면 재배포. 백엔드의 볼륨도 확인 |
+| 이미지(썸네일)가 안 보임 | Cloudinary 이미지만 허용됨(`next.config.ts`의 `res.cloudinary.com`). 다른 호스트를 쓸 거면 `remotePatterns`에 추가 |
 | `NEXT_PUBLIC_*` 값을 바꿨는데 반영 안 됨 | 빌드 시점에 박히는 값 — **Redeploy** 필요 |
 
 ## 운영 메모

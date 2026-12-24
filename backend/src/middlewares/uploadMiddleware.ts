@@ -7,8 +7,8 @@ const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 /**
- * 업로드 파일을 우선 메모리 버퍼로만 받는다.
- * 내용이 진짜 이미지인지 확인한 뒤에야 디스크에 쓰므로(services/uploadService.ts), 거절된 파일이 디스크에 남지 않는다.
+ * 업로드 파일을 디스크에 남기지 않고 메모리 버퍼로만 받는다.
+ * (Cloudinary로 바로 스트리밍하고 버리므로 서버에 파일이 쌓일 필요가 없음)
  */
 const multerUpload = multer({
   storage: multer.memoryStorage(),

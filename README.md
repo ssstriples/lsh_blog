@@ -32,7 +32,7 @@
 |---|---|
 | **인증** | 이메일 회원가입/로그인, JWT(Access 15분 + Refresh 7일), NextAuth 세션, 계정 정지 |
 | **게시글** | 로그인한 회원 누구나 작성·수정·삭제(본인 글만), TipTap 리치 에디터, 임시저장(DRAFT)/발행, 30초 자동저장, 소프트 삭제 |
-| **이미지** | 에디터·썸네일 업로드 → 서버 디스크 저장 (5MB, jpeg/png/webp/gif) |
+| **이미지** | 에디터·썸네일 업로드 → Cloudinary (5MB, jpeg/png/webp/gif) |
 | **분류·검색** | 카테고리, 태그, 제목+본문 검색(미리보기 포함), 인기순/최신순 정렬 |
 | **댓글** | 대댓글 트리, 회원 댓글 + **게스트 댓글**(닉네임+비밀번호로 삭제), 평문 저장 |
 | **좋아요·조회수** | 회원은 계정 기준, 비로그인은 쿠키 기준 1회 / 조회수는 IP 해시 기준 1회 |
@@ -48,14 +48,14 @@
 | **Frontend** | Next.js 16 (App Router, ISR) · TypeScript · Tailwind CSS 4 · shadcn/ui · TipTap · TanStack Query · Zustand · NextAuth v5 · Shiki · Recharts |
 | **Backend** | Express 5 · TypeScript · Prisma 7 (`@prisma/adapter-pg`) · Zod 4 · bcryptjs · jsonwebtoken · helmet · express-rate-limit · multer · DOMPurify |
 | **Database** | PostgreSQL |
-| **외부 서비스** | Anthropic API(AI 초안, 선택) |
+| **외부 서비스** | Cloudinary(이미지) · Anthropic API(AI 초안, 선택) |
 | **인프라** | Vercel(프론트) · Railway(백엔드) · GitHub Actions(CI, 보안 감사) · Dependabot |
 | **패키지 매니저** | pnpm 10 (Node 22) |
 
 ```
 브라우저 ──▶ Next.js (Vercel) ──SSR/ISR·로그인──▶ Express API (Railway) ──▶ PostgreSQL
     │                                                    │
-    └──── 댓글·좋아요·조회 기록·에디터 업로드(직접) ─────┘ ──▶ 업로드 폴더 / Anthropic
+    └──── 댓글·좋아요·조회 기록·에디터 업로드(직접) ─────┘ ──▶ Cloudinary / Anthropic
 ```
 
 ## 프로젝트 구조
@@ -74,7 +74,7 @@ lsh_blog/
 │  └─ src/
 │     ├─ routes/ controllers/ services/ schemas/(Zod)    요청 → 검증 → 비즈니스 로직
 │     ├─ middlewares/        인증·소유권·Rate Limit·업로드·에러 처리
-│     ├─ lib/                jwt, cors, prisma, uploadStorage, anthropic, logger, validateEnv
+│     ├─ lib/                jwt, cors, prisma, cloudinary, anthropic, logger, validateEnv
 │     ├─ prompts/            AI 프롬프트 (명세서·블로그 초안)
 │     └─ scripts/aiPipeline.ts   명세서 생성 CLI
 ├─ docs/                     요구사항/기술명세/DB/API/AI 파이프라인/와이어프레임 + dev-log + guides
@@ -94,6 +94,7 @@ lsh_blog/
 ### 준비물
 - Node.js 22+ , pnpm 10 (`corepack enable` 후 `pnpm -v`)
 - PostgreSQL (로컬 설치 또는 호스팅 DB)
+- Cloudinary 계정 (이미지 업로드용, 무료 플랜 가능)
 - (선택) Anthropic API 키 — AI 초안 기능
 
 ### 1) 설치
@@ -168,7 +169,7 @@ ADMIN_API_URL=http://localhost:4100 ADMIN_EMAIL=내이메일 ADMIN_PASSWORD='...
 | `INTERNAL_API_SECRET` | 운영 ✅ | 프론트와 **같은 값**(32자 이상). 로그인 Rate Limit이 방문자 IP별로 동작하게 함. 개발은 없어도 경고만 |
 | `IP_HASH_SECRET` | 선택 | 조회수 IP 해시용 비밀 키 (없으면 JWT 시크릿에서 파생) |
 | `CORS_ORIGIN` | ✅ | 허용할 프론트 주소, 쉼표로 여러 개. 예: `http://localhost:3000` |
-| `UPLOAD_DIR` | 운영 ✅ | 업로드 이미지 저장 폴더 (코드 폴더 밖 권장). 개발에서 비우면 `backend/uploads` |
+| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | ✅ | 이미지 업로드 |
 | `ANTHROPIC_API_KEY` | 선택 | 없으면 AI 기능만 꺼짐 (서버는 정상 기동) |
 | `NODE_ENV` | 운영 | `production` — 쿠키 Secure, 로그 stdout, 스택 트레이스 숨김 |
 | `TRUST_PROXY_HOPS` | 선택 | 서버 앞 프록시 수. 운영 기본 1, 로컬 0 |
@@ -183,7 +184,6 @@ ADMIN_API_URL=http://localhost:4100 ADMIN_EMAIL=내이메일 ADMIN_PASSWORD='...
 | `NEXT_PUBLIC_API_URL` | ✅ | 백엔드 주소. 로컬 `http://localhost:4100` (끝에 `/` 없이) |
 | `AUTH_SECRET` | ✅ | NextAuth 세션 암호화 키 (`openssl rand -base64 32`) |
 | `INTERNAL_API_SECRET` | 운영 ✅ | 백엔드와 **같은 값** (서버 전용 — `NEXT_PUBLIC_` 금지) |
-| `INTERNAL_API_URL` | 선택 | 프론트와 백엔드가 같은 PC에 있을 때만 `http://localhost:4100` (서버 전용). 없으면 `NEXT_PUBLIC_API_URL` 사용 |
 | `CSP_REPORT_ONLY` | 선택 | `1`이면 CSP를 차단 없이 콘솔에 기록만 (조정할 때 임시 사용) |
 | `NEXT_PUBLIC_SITE_URL` | 권장 | 사이트 대표 주소 (sitemap·OG·RSS의 절대 URL 기준) |
 | `AUTH_URL` | 선택 | 로그인 후 localhost로 튕길 때만 |
@@ -207,7 +207,7 @@ ADMIN_API_URL=http://localhost:4100 ADMIN_EMAIL=내이메일 ADMIN_PASSWORD='...
 3. 에디터: 제목·본문(TipTap)·카테고리·태그(최대 10개)·썸네일·슬러그 입력
    - **임시저장**: DRAFT로 서버에 저장 / **발행**: PUBLISHED로 공개
    - 30초마다 브라우저(localStorage)에 자동저장되며, 다시 열면 "복원할까요?" 배너가 뜹니다.
-   - 이미지는 에디터에 붙여넣거나 업로드 버튼으로 올립니다.
+   - 이미지는 에디터에 붙여넣거나 업로드 버튼으로 올립니다(Cloudinary).
 4. `/my/posts` — 내 글 목록(DRAFT 포함), 검색·상태 필터, 수정·상태 변경·삭제
 5. 정지된 계정은 로그인과 글·댓글 쓰기가 막힙니다.
 
@@ -260,10 +260,10 @@ ADMIN_API_URL=http://localhost:4100 ADMIN_EMAIL=내이메일 ADMIN_PASSWORD='...
 - **입력 검증**: Zod. `authorId`·`role`·`status` 같은 필드는 스키마에 넣지 않고 서버가 강제로 채움
 - **XSS·화면 속임**: 게시글 HTML은 **백엔드/프론트가 같은 규칙**(`sanitizeHtml.ts`)으로 저장 시·렌더 시 2회 sanitize — iframe/form/svg/style 태그와 위험한 `style` 속성 제거, 링크 `rel="noopener noreferrer"` 강제. 댓글은 평문 저장, JSON-LD는 `<` 이스케이프
 - **브라우저 방어**: 프론트 CSP(`frame-src/object-src/frame-ancestors 'none'`)·X-Frame-Options·nosniff·Referrer-Policy·HSTS, 로그인 후 이동 주소는 사이트 내부 경로만 허용(오픈 리다이렉트 차단)
-- **입력/업로드**: Zod + 썸네일은 업로드한 이미지(`/uploads/…`)만, 업로드는 파일 내용(매직 바이트) 검증, 검색어 `%`·`_` 이스케이프, 관리자 라우트는 DB에서 활성 관리자 재확인
+- **입력/업로드**: Zod + 썸네일은 자기 Cloudinary만, 업로드는 파일 내용(매직 바이트) 검증, 검색어 `%`·`_` 이스케이프, 관리자 라우트는 DB에서 활성 관리자 재확인
 - **토큰**: Access 15분(메모리/세션) + Refresh 7일(HttpOnly·Secure·SameSite=Strict 쿠키, 경로 제한). 리프레시 토큰은 DB에서 추적되어 **사용할 때마다 회전**, 로그아웃·정지 시 서버에서 폐기, 폐기된 토큰이 재사용되면 해당 로그인 체인 전체 폐기, JWT는 HS256 고정 + issuer 검증
 - **Rate Limit**: 전역(15분 300회) + 로그인 **IP·계정 각 10회/15분(방문자 IP 기준, `INTERNAL_API_SECRET`)** + 가입 5회/시간 + 댓글 10회/분 + 좋아요 30회/분 + 업로드 30회/시간 + 글 생성 20회/시간 + 조회 기록·검색 분당 제한 + 게스트 삭제 + AI 10회/시간
-- **기타**: helmet, CORS 허용 목록, 운영 스택 트레이스 숨김, `trust proxy` + `req.ip`(X-Forwarded-For 직접 신뢰 안 함), 비밀번호 bcrypt(12), 이메일 열거 방지 메시지, 업로드 파일은 내용 확인 후 서버가 정한 이름으로만 저장
+- **기타**: helmet, CORS 허용 목록, 운영 스택 트레이스 숨김, `trust proxy` + `req.ip`(X-Forwarded-For 직접 신뢰 안 함), 비밀번호 bcrypt(12), 이메일 열거 방지 메시지, 업로드는 메모리 → Cloudinary 직행
 - **CI**: 푸시/PR마다 타입체크·린트·빌드, 의존성 변경·매주 월요일 `pnpm audit`, Dependabot
 
 > 🔐 **2026-12-09 전체 보안 점검**에서 개선 항목을 도출해 [`tasks.md`](./tasks.md)의 **Phase 9(T102~T119)** 로 정리했습니다.

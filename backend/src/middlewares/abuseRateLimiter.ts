@@ -12,7 +12,7 @@ const byIp = (req: Request) => ipKeyGenerator(getClientIp(req));
 
 const common = { standardHeaders: true, legacyHeaders: false } as const;
 
-/** 이미지 업로드 — 계정당 1시간 30장 (장당 최대 5MB → 서버 디스크 소모 상한) */
+/** 이미지 업로드 — 계정당 1시간 30장 (장당 최대 5MB → Cloudinary 용량·대역폭 소모 상한) */
 export const uploadRateLimiter = rateLimit({
   ...common,
   windowMs: 60 * 60 * 1000,

@@ -31,7 +31,6 @@
 | [2026-12-09_phase9_security-hardening.md](./2026-12-09_phase9_security-hardening.md) | Phase 9 | 보안 점검 후속: 로그인 Rate Limit 방문자별 분리(`INTERNAL_API_SECRET`), HTML sanitize 단일화(iframe/style 차단), 리프레시 토큰 DB 회전·재사용 감지, 오픈 리다이렉트·CSP·업로드/검색 제한, 68개 보안 점검 스크립트 + 시간 이동으로 토큰 회전 검증 |
 | [2026-12-24_phase10_full-review-fixes.md](./2026-12-24_phase10_full-review-fixes.md) | Phase 10 (T121~T128) | 전체 비평 2회(로직·보안 / 디자인·편의성)와 후속 수정 — 토큰 미리 갱신·세션 복구, 원고 유실 방지, 한글 주소, 답글 깊이 상한, 모바일·404 화면, 회귀 테스트 78개 |
 | [2026-12-24_phase10_review-findings.md](./2026-12-24_phase10_review-findings.md) | Phase 10 (비평 목록) | 1·2차 비평 지적 45건의 심각도·처리 결과·확인 방법, 남은 일과 아무도 보지 못한 영역 |
-| [2026-12-24_phase11_image-storage-on-disk.md](./2026-12-24_phase11_image-storage-on-disk.md) | Phase 11 (T130) | 이미지 저장소 Cloudinary → 서버 디스크: 도메인 없는 `/uploads` 주소 + Next `rewrites`, 업로드 파일을 같은 도메인에서 안전하게 제공하기, Rate Limit 공유·디스크 고갈 대비, 보안 테스트 88개 | 2026-12-24 |
 
 ## 작성 규칙
 
