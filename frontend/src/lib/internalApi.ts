@@ -16,12 +16,18 @@ export function internalApiHeaders(request?: { headers: Headers }): Record<strin
   return headers;
 }
 
-/** 방문자 IP — Vercel이 덮어쓰는(위조 불가) 헤더를 우선한다 */
+/**
+ * 방문자 IP — 앞단(프록시)이 **덮어써 주는** 헤더만 믿는다. 나머지는 방문자가 직접 써 보낼 수 있어, 믿으면 IP별 로그인 제한이 뚫린다.
+ * - Vercel: 아래 세 헤더를 모두 Vercel이 덮어쓴다 (`VERCEL`은 Vercel이 자동으로 넣는 환경변수).
+ * - 그 외(자체 호스팅 + Cloudflare Tunnel): Cloudflare가 덮어쓰는 `CF-Connecting-IP`만 쓴다.
+ *   Cloudflare는 방문자가 보낸 X-Forwarded-For를 지우지 않고 뒤에 덧붙이므로 그 첫 값은 위조할 수 있다.
+ * 믿을 헤더가 없으면 null — 백엔드는 Next 서버 IP로 계산한다(전 방문자가 한도를 공유할 뿐, 우회되지는 않는다).
+ */
 function getVisitorIp(headers: Headers): string | null {
-  const candidate =
-    headers.get("x-vercel-forwarded-for") ??
-    headers.get("x-real-ip") ??
-    headers.get("x-forwarded-for")?.split(",")[0] ??
-    null;
+  const candidate = process.env.VERCEL
+    ? (headers.get("x-vercel-forwarded-for") ??
+      headers.get("x-real-ip") ??
+      headers.get("x-forwarded-for")?.split(",")[0])
+    : headers.get("cf-connecting-ip");
   return candidate?.trim() || null;
 }

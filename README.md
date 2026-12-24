@@ -184,6 +184,7 @@ ADMIN_API_URL=http://localhost:4100 ADMIN_EMAIL=내이메일 ADMIN_PASSWORD='...
 | `NEXT_PUBLIC_API_URL` | ✅ | 백엔드 주소. 로컬 `http://localhost:4100` (끝에 `/` 없이) |
 | `AUTH_SECRET` | ✅ | NextAuth 세션 암호화 키 (`openssl rand -base64 32`) |
 | `INTERNAL_API_SECRET` | 운영 ✅ | 백엔드와 **같은 값** (서버 전용 — `NEXT_PUBLIC_` 금지) |
+| `INTERNAL_API_URL` | 선택 | 프론트와 백엔드가 같은 PC에 있을 때만 `http://localhost:4100` (서버 전용). 없으면 `NEXT_PUBLIC_API_URL` 사용 |
 | `CSP_REPORT_ONLY` | 선택 | `1`이면 CSP를 차단 없이 콘솔에 기록만 (조정할 때 임시 사용) |
 | `NEXT_PUBLIC_SITE_URL` | 권장 | 사이트 대표 주소 (sitemap·OG·RSS의 절대 URL 기준) |
 | `AUTH_URL` | 선택 | 로그인 후 localhost로 튕길 때만 |

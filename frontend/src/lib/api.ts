@@ -1,7 +1,13 @@
 import { internalApiHeaders } from "@/lib/internalApi";
 
-/** 백엔드 Express API 서버의 Base URL */
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100";
+/**
+ * 백엔드 Express API 서버의 Base URL.
+ * Next 서버와 백엔드가 같은 PC에 있으면 `INTERNAL_API_URL`(서버 전용, 예: http://localhost:4100)로 바로 부른다 —
+ * 공개 주소를 쓰면 같은 PC끼리의 호출도 인터넷(Cloudflare)을 한 바퀴 돈다. 브라우저와, 값이 없는 서버는 공개 주소를 쓴다.
+ */
+export const API_BASE_URL =
+  (typeof window === "undefined" && process.env.INTERNAL_API_URL) ||
+  (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100");
 
 export interface ApiErrorBody {
   success: false;

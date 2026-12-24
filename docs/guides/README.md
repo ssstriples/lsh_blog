@@ -17,6 +17,7 @@
 | 7 | [07. Anthropic API 키 + 첫 글 발행](./07-anthropic-key-and-first-post.md) | **T087** | 1~2시간 | API 사용료 | 2 (로컬만으로도 가능) |
 | 8 | [08. 오픈 전 체크리스트 (관리자·카테고리·콘텐츠)](./08-launch-checklist.md) | 운영 시작 | 1시간 | — | 3 |
 | 이후 | [09. 운영 가이드 & 로드맵](./09-operations-and-roadmap.md) | 운영 루틴·모니터링·보안·백업·장애 런북·다음에 할 일·JS 도구 | 상시 | — | 3 |
+| 대안 | [10. 윈도우 데스크탑에서 직접 운영](./10-self-host-windows-desktop.md) | 01·02·03·05를 대체 (PostgreSQL·앱을 내 PC에 설치) | — | 도메인비 | 운영할 PC |
 
 > 도메인(05)은 **없어도 1→2→3→6까지 진행**해 `*.vercel.app` / `*.up.railway.app` 주소로 먼저 열어볼 수 있습니다.
 > 단, 그 상태에서는 **게스트 좋아요가 일부 브라우저(Safari 등)에서 동작하지 않을 수 있습니다** → [05번 가이드](./05-custom-domain-https.md)의 "왜 도메인이 필요한가" 참고.
@@ -48,6 +49,7 @@
 | `NEXT_PUBLIC_API_URL` | ✅ | 백엔드 공개 주소 (`https://…`, 끝에 `/` 없이) |
 | `AUTH_SECRET` | ✅ | **운영용으로 새로 생성** (`openssl rand -base64 32`) |
 | `INTERNAL_API_SECRET` | ✅(운영) | 백엔드와 **같은 값**. 서버 전용(`NEXT_PUBLIC_` 금지) |
+| `INTERNAL_API_URL` | 선택 | [자체 호스팅](./10-self-host-windows-desktop.md)에서만 `http://localhost:4100`. Vercel에서는 넣지 않음 |
 | `CSP_REPORT_ONLY` | 선택 | `1`이면 CSP를 차단하지 않고 브라우저 콘솔에 위반만 기록 (CSP 조정 시 임시로 사용) |
 | `NEXT_PUBLIC_SITE_URL` | 권장 | 사이트 대표 주소. 비우면 Vercel 대표 도메인을 자동 사용 (이번에 새로 추가된 키) |
 | `AUTH_URL` | 선택 | 보통 불필요. 로그인 후 `localhost`로 튕기면 사이트 주소를 넣는다 |
