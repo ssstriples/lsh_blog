@@ -4,6 +4,27 @@
 > [01](./01-production-db-and-secrets.md)·[02](./02-deploy-backend-railway.md)·[03](./03-deploy-frontend-vercel.md)·[05](./05-custom-domain-https.md)번을 대체합니다. 06·08·09번은 그대로 씁니다.
 > 작성일: 2026-12-24 · 상태: **계획 문서** — 아래 명령은 아직 실제로 실행해 검증하지 않았습니다.
 
+## 0. 브랜치 구분
+
+| 브랜치 | 용도 | 이미지 저장 |
+|---|---|---|
+| `main` | 클라우드 배포 (Vercel + Railway) | Cloudinary |
+| **`desktop`** (이 문서) | 윈도우 데스크탑 배포 | PC 디스크 (`UPLOAD_DIR`) |
+
+- **공통 기능은 `main`에서 개발**하고 `desktop`으로 가져옵니다. 데스크탑에만 필요한 수정은 `desktop`에서 합니다.
+- ⚠️ **`desktop`을 `main`에 합치지 마세요.** 클라우드 배포에서 이미지가 사라지고 Cloudinary 연동이 제거됩니다.
+- 브랜치를 바꾸면 패키지가 다르므로 `backend`에서 `pnpm install`을 다시 실행합니다.
+
+`main`의 새 기능을 가져올 때(노트북에서 한 줄씩):
+
+```powershell
+git switch desktop
+git merge main
+git push origin desktop
+```
+
+이미지 업로드, `next.config.ts`, `validateEnv.ts`에서 충돌이 나면 `desktop` 쪽 내용을 유지합니다.
+
 ## 1. 한눈에 보기
 
 ```
@@ -89,7 +110,7 @@ Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object 
 
 ## 3. 자체 호스팅용 코드 수정 (완료)
 
-기존 코드는 Vercel + Railway를 전제로 했습니다. 달라지는 3건은 2026-12-24에 수정했습니다. **운영 컴퓨터에서 받으려면 push되어 있어야 합니다.**
+기존 코드는 Vercel + Railway를 전제로 했습니다. 달라지는 3건은 2026-12-24에 수정했습니다. 이 수정은 `desktop` 브랜치에만 있습니다.
 
 | # | 위치 | 이전 문제 | 지금 동작 | 설정할 것 |
 |---|---|---|---|---|
@@ -170,10 +191,10 @@ winget install --id Cloudflare.cloudflared --exact
 
 ### 4-3. 운영용 코드 폴더
 
-개발은 노트북에서 하고, 운영 컴퓨터는 GitHub에서 코드를 받기만 합니다. 노트북에서 push하지 않은 변경은 운영에 반영되지 않습니다.
+개발은 노트북에서 하고, 운영 컴퓨터는 GitHub의 **`desktop` 브랜치**를 받기만 합니다. 노트북에서 push하지 않은 변경은 운영에 반영되지 않습니다.
 
 ```powershell
-git clone https://github.com/<계정>/lsh_blog.git C:\srv\lsh_blog
+git clone --branch desktop https://github.com/ssstriples/lsh_blog.git C:\srv\lsh_blog
 ```
 
 ```powershell
@@ -350,7 +371,7 @@ exit 0  # robocopy는 정상일 때도 1~7을 돌려준다
 
 ### 새 버전 배포
 
-작업 중 수 분간 접속이 끊깁니다. 노트북에서 push한 뒤, 운영 컴퓨터의 관리자 PowerShell에서 한 줄씩 실행하고, 오류가 나면 거기서 멈추세요.
+작업 중 수 분간 접속이 끊깁니다. 노트북에서 `desktop`을 push한 뒤, 운영 컴퓨터의 관리자 PowerShell에서 한 줄씩 실행하고, 오류가 나면 거기서 멈추세요.
 
 ```powershell
 C:\srv\backup.ps1
@@ -401,7 +422,7 @@ nssm start lsh-web
 
 - [ ] 운영할 컴퓨터에서 §2 확인 명령 실행
 - [ ] 도메인 준비 + Cloudflare 등록
-- [x] §3 코드 수정 3건 → [ ] push
+- [x] §3 코드 수정 3건 (`desktop` 브랜치)
 - [ ] §4 설치 → §5 환경변수·백엔드 빌드 → §6 서비스·터널·프론트
 - [ ] §7 확인 → §8 백업 등록과 복원 연습 → 공개
 

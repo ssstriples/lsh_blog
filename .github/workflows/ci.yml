@@ -3,7 +3,7 @@ name: CI
 # 푸시/PR마다 백엔드·프론트엔드의 타입체크·린트·빌드를 자동으로 돌린다 (T098)
 on:
   push:
-    branches: [main]
+    branches: [main, desktop]
   pull_request:
 
 # 같은 브랜치에 새 푸시가 들어오면 이전 실행은 취소 (러너 시간 절약)
