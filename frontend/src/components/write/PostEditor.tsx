@@ -37,11 +37,18 @@ function isEmptyContent(html: string): boolean {
   return !/<img\s/i.test(html) && html.replace(/<[^>]+>/g, "").trim() === "";
 }
 
+/** 하루가 지난 원고를 오늘 것으로 착각하지 않도록, 오늘이 아니면 날짜까지 보여준다. */
 function formatSavedAgo(savedAt: number, now: number): string {
   const minutes = Math.floor((now - savedAt) / 60_000);
   if (minutes < 1) return "방금 전";
   if (minutes < 60) return `${minutes}분 전`;
-  return new Date(savedAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+  const saved = new Date(savedAt);
+  const isToday = saved.toDateString() === new Date(now).toDateString();
+  return saved.toLocaleString("ko-KR", {
+    ...(isToday ? {} : { month: "long", day: "numeric" }),
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function toFields(post?: PostDetail): DraftFields {
@@ -84,8 +91,13 @@ export function PostEditor({ post }: { post?: PostDetail }) {
   const [lastAutoSavedAt, setLastAutoSavedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
+  // 마지막으로 확인된 사용자 — 절전 복귀·네트워크 끊김으로 세션 조회가 한 번만 실패해도 session은 null이 된다.
+  // 그때도 자동저장이 멈추지 않도록 세션이 아니라 이 값으로 원고 키를 만든다.
+  const [userId, setUserId] = useState(session?.user?.id ?? null);
+  if (session?.user && session.user.id !== userId) setUserId(session.user.id);
+
   const fields: DraftFields = { title, slug, categoryId, tags, thumbnailUrl, content };
-  const draftKey = session?.user ? `${session.user.id}:${post?.id ?? "new"}` : null;
+  const draftKey = userId ? `${userId}:${post?.id ?? "new"}` : null;
 
   const latestFieldsRef = useRef(fields);
   const lastSnapshotRef = useRef(initialSnapshot);
@@ -95,7 +107,9 @@ export function PostEditor({ post }: { post?: PostDetail }) {
     latestFieldsRef.current = fields;
   });
 
-  // 1) 마운트 시 localStorage에서 원고를 불러와, 서버 내용과 다르면 "복원할까요?" 배너를 띄운다.
+  // 1) 마운트 시 한 번 localStorage에서 원고를 불러와, 서버 내용과 다르면 "복원할까요?" 배너를 띄운다.
+  //    initialSnapshot에 의존하면 안 된다 — 저장 직후 서버가 새 post를 내려줄 때 다시 실행되어,
+  //    아직 지워지지 않은 옛 자동저장본을 "저장하지 않은 원고"로 띄우고 편집기를 잠근다.
   useEffect(() => {
     if (!draftKey) return;
     let cancelled = false;
@@ -104,20 +118,20 @@ export function PostEditor({ post }: { post?: PostDetail }) {
       if (cancelled) return;
       hydratedRef.current = true;
       const saved = useDraftStore.getState().drafts[draftKey];
-      if (saved && toSnapshot(saved) !== initialSnapshot) setRestoreCandidate(saved);
+      if (saved && toSnapshot(saved) !== lastSnapshotRef.current) setRestoreCandidate(saved);
     });
 
     return () => {
       cancelled = true;
     };
-  }, [draftKey, initialSnapshot]);
+  }, [draftKey]);
 
-  // 2) 30초마다 마지막 저장 이후 바뀐 내용이 있을 때만 localStorage에 자동저장한다.
+  // 2) 마지막 저장 이후 바뀐 내용이 있을 때만 localStorage에 자동저장한다 —
+  //    30초마다, 그리고 탭을 닫거나 숨기거나 다른 화면으로 옮길 때 즉시.
   useEffect(() => {
     if (!draftKey) return;
 
-    const timer = setInterval(() => {
-      setNow(Date.now());
+    const flush = () => {
       // rehydrate 전에 저장하면 비어있는 상태로 다른 글의 원고까지 덮어쓰게 된다.
       if (!hydratedRef.current) return;
 
@@ -129,9 +143,24 @@ export function PostEditor({ post }: { post?: PostDetail }) {
       saveDraft(draftKey, { ...current, savedAt });
       lastSnapshotRef.current = snapshot;
       setLastAutoSavedAt(savedAt);
-    }, AUTOSAVE_INTERVAL_MS);
+    };
+    const flushWhenHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
 
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      flush();
+    }, AUTOSAVE_INTERVAL_MS);
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flushWhenHidden);
+
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+      flush();
+    };
   }, [draftKey, saveDraft]);
 
   /** AI 초안을 폼에 반영 — 이미 쓰던 내용이 있으면 덮어쓰기 전에 확인한다 (자동저장 원고는 그대로 남는다) */
@@ -159,6 +188,7 @@ export function PostEditor({ post }: { post?: PostDetail }) {
   }
 
   function handleDiscard() {
+    if (!window.confirm("자동저장된 원고를 버릴까요? 되돌릴 수 없습니다.")) return;
     if (draftKey) clearDraft(draftKey);
     setRestoreCandidate(null);
   }
@@ -179,10 +209,15 @@ export function PostEditor({ post }: { post?: PostDetail }) {
       return;
     }
 
+    const trimmedSlug = slug.trim();
+    // 저장 요청이 오가는 동안 더 쓴 내용은 "저장됨"으로 치지 않도록, 보낸 시점의 내용을 기억한다
+    const submittedSnapshot = toSnapshot(fields);
+
     const input: PostInput = {
       title: title.trim(),
       content,
-      slug: slug.trim() || undefined, // 비워두면 서버가 제목으로 자동 생성 (수정 시엔 기존 slug 유지)
+      // 비워두면 서버가 제목으로 자동 생성하고, 바꾸지 않았으면 보내지 않아 기존 slug를 유지한다
+      slug: trimmedSlug && trimmedSlug !== serverSlug ? trimmedSlug : undefined,
       categoryId: categoryId || null,
       tags,
       thumbnailUrl,
@@ -194,7 +229,7 @@ export function PostEditor({ post }: { post?: PostDetail }) {
       {
         onSuccess: (saved) => {
           if (draftKey) clearDraft(draftKey);
-          lastSnapshotRef.current = toSnapshot(latestFieldsRef.current);
+          lastSnapshotRef.current = submittedSnapshot;
           setLastAutoSavedAt(null);
 
           if (status === "PUBLISHED") {
@@ -227,6 +262,7 @@ export function PostEditor({ post }: { post?: PostDetail }) {
       {
         onSuccess: () => {
           if (draftKey) clearDraft(draftKey);
+          lastSnapshotRef.current = toSnapshot(latestFieldsRef.current); // 화면을 떠날 때 지운 글의 원고가 다시 저장되지 않게
           toast.success("게시글이 삭제되었습니다.");
           router.push("/my/posts");
         },
@@ -244,17 +280,23 @@ export function PostEditor({ post }: { post?: PostDetail }) {
         {serverStatus && <PostStatusBadge status={serverStatus} />}
         {/* 🛡️ AI 초안은 호출마다 비용이 들어 관리자에게만 노출 (백엔드도 requireAdmin으로 막는다) */}
         {session?.user.role === "ADMIN" && (
-          <div className="ml-auto flex items-center gap-2">
+          <div
+            inert={restoreCandidate !== null}
+            className="ml-auto flex items-center gap-2 inert:opacity-50"
+          >
             <AiDraftDialog onApply={handleApplyAiDraft} />
           </div>
         )}
       </div>
 
       {restoreCandidate && (
-        <div className="bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3 text-sm">
+        <div
+          role="alert"
+          className="bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3 text-sm"
+        >
           <span>
-            저장하지 않은 원고가 있습니다 ({formatSavedAgo(restoreCandidate.savedAt, now)}{" "}
-            자동저장).
+            저장하지 않은 원고 「{restoreCandidate.title.trim() || "제목 없음"}」가 있습니다 (
+            {formatSavedAgo(restoreCandidate.savedAt, now)} 자동저장). 불러올지 버릴지 고르면 이어서 쓸 수 있습니다.
           </span>
           <div className="flex gap-2">
             <Button size="sm" onClick={() => handleRestore(restoreCandidate)}>
@@ -267,82 +309,89 @@ export function PostEditor({ post }: { post?: PostDetail }) {
         </div>
       )}
 
-      <div className="flex flex-col gap-4">
-        <Input
-          aria-label="제목"
-          placeholder="제목을 입력하세요"
-          maxLength={200}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className="h-11 text-lg font-medium md:text-lg"
-        />
+      {/* 이전 원고를 어떻게 할지 고르기 전에는 입력을 막는다 — 새로 쓴 내용이 자동저장되면서 이전 원고를 덮어쓰기 때문 */}
+      <div
+        inert={restoreCandidate !== null}
+        className="flex flex-col gap-6 transition-opacity inert:opacity-50"
+      >
+        <div className="flex flex-col gap-4">
+          <Input
+            aria-label="제목"
+            placeholder="제목을 입력하세요"
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="h-11 text-lg font-medium md:text-lg"
+          />
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="slug" className="text-sm font-medium">
-              슬러그
-            </label>
-            <Input
-              id="slug"
-              placeholder="비워두면 제목으로 자동 생성"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase())}
-            />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="slug" className="text-sm font-medium">
+                슬러그
+              </label>
+              <Input
+                id="slug"
+                placeholder="비워두면 제목으로 자동 생성"
+                maxLength={100}
+                value={slug}
+                onChange={(e) => setSlug(e.target.value.toLowerCase())}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="category" className="text-sm font-medium">
+                카테고리
+              </label>
+              <select
+                id="category"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-8 w-full rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:ring-3"
+              >
+                <option value="">카테고리 없음</option>
+                {categories?.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="category" className="text-sm font-medium">
-              카테고리
+            <label htmlFor="tags" className="text-sm font-medium">
+              태그
             </label>
-            <select
-              id="category"
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-8 w-full rounded-lg border bg-transparent px-2.5 text-sm outline-none focus-visible:ring-3"
-            >
-              <option value="">카테고리 없음</option>
-              {categories?.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
+            <TagInput value={tags} onChange={setTags} />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">썸네일</span>
+            <ThumbnailUploader value={thumbnailUrl} onChange={setThumbnailUrl} />
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="tags" className="text-sm font-medium">
-            태그
-          </label>
-          <TagInput value={tags} onChange={setTags} />
-        </div>
+        <RichTextEditor key={editorKey} initialContent={content} onChange={setContent} />
 
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">썸네일</span>
-          <ThumbnailUploader value={thumbnailUrl} onChange={setThumbnailUrl} />
-        </div>
-      </div>
-
-      <RichTextEditor key={editorKey} initialContent={content} onChange={setContent} />
-
-      <div className="bg-background/95 sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t py-3 backdrop-blur">
-        <p className="text-muted-foreground text-sm">
-          {lastAutoSavedAt
-            ? `${formatSavedAgo(lastAutoSavedAt, now)} 브라우저에 자동저장됨`
-            : "작성 중인 내용은 30초마다 브라우저에 자동저장됩니다."}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {post && (
-            <Button variant="destructive" disabled={isBusy} onClick={handleDelete}>
-              <Trash2 className="h-4 w-4" />
-              삭제
+        <div className="bg-background/95 sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t py-3 backdrop-blur">
+          <p className="text-muted-foreground text-sm">
+            {lastAutoSavedAt
+              ? `${formatSavedAgo(lastAutoSavedAt, now)} 브라우저에 자동저장됨`
+              : "작성 중인 내용은 30초마다 브라우저에 자동저장됩니다."}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {post && (
+              <Button variant="destructive" disabled={isBusy} onClick={handleDelete}>
+                <Trash2 className="h-4 w-4" />
+                삭제
+              </Button>
+            )}
+            <Button variant="outline" disabled={isBusy} onClick={() => handleSave("DRAFT")}>
+              {serverStatus === "PUBLISHED" ? "비공개로 저장" : "임시저장"}
             </Button>
-          )}
-          <Button variant="outline" disabled={isBusy} onClick={() => handleSave("DRAFT")}>
-            {serverStatus === "PUBLISHED" ? "비공개로 저장" : "임시저장"}
-          </Button>
-          <Button disabled={isBusy} onClick={() => handleSave("PUBLISHED")}>
-            {serverStatus === "PUBLISHED" ? "수정 내용 발행" : "발행하기"}
-          </Button>
+            <Button disabled={isBusy} onClick={() => handleSave("PUBLISHED")}>
+              {serverStatus === "PUBLISHED" ? "수정 내용 발행" : "발행하기"}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

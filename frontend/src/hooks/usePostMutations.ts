@@ -1,15 +1,24 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
+import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { revalidatePostPages } from "@/lib/actions/revalidatePost";
 import type { PostInput, PostStatus, PostSummary } from "@/types/post";
 
-/** 게시글이 바뀌면 목록 캐시(TanStack Query)와 상세 페이지 캐시(ISR)를 함께 무효화한다. */
+/**
+ * 게시글이 바뀌면 목록 캐시(TanStack Query)와 상세 페이지 캐시(ISR)를 함께 무효화한다.
+ * 이때는 서버 저장이 이미 끝났으므로 무효화가 실패해도 던지지 않는다 — 던지면 화면에 "저장 실패"로 보이고,
+ * 새 글에서 다시 누르면 같은 글이 하나 더 생긴다.
+ */
 function useInvalidatePosts() {
   const queryClient = useQueryClient();
 
   return async (slugs: string[]) => {
-    await revalidatePostPages(slugs);
+    try {
+      await revalidatePostPages(slugs);
+    } catch {
+      toast.warning("변경은 저장됐지만 공개 페이지에는 조금 늦게 반영될 수 있습니다.");
+    }
     await Promise.all(
       ["posts", "post", "myPosts", "adminPosts", "tags"].map((key) =>
         queryClient.invalidateQueries({ queryKey: [key] }),

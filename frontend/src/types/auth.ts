@@ -7,6 +7,9 @@ export interface AuthUser {
   role: UserRole;
 }
 
+/** 로그인 실패 이유 — lib/auth.ts가 정하고 로그인 화면이 문구로 바꾼다 */
+export type LoginErrorCode = "invalid" | "suspended" | "rate_limited" | "unavailable";
+
 export interface LoginResponseData {
   user: AuthUser;
   accessToken: string;

@@ -319,6 +319,23 @@
 
 ---
 
+## 🔍 PHASE 10 — 전체 비평 2회와 후속 수정 (2026-12-24)
+
+> 📝 별도 리뷰어 2명(로직·보안 / 디자인·편의성)이 프로젝트 전체를 2회 비평 → 코드로 확인한 뒤 수정. 상세는 [`docs/dev-log/2026-12-24_phase10_full-review-fixes.md`](./docs/dev-log/2026-12-24_phase10_full-review-fixes.md).
+> 🧪 **검증**: `tsc`·`eslint`·양쪽 운영 빌드 통과, `smoke-test.mjs` 35/35, `security-test.mjs` 78/78(로컬), 로그인·에디터·모바일 화면을 브라우저로 확인.
+
+- [x] **T121** 로그인·세션 — `lib/auth.ts`(5분 전 미리 갱신, 쿠키를 저장할 수 없는 서버 액션용 `readSession` 분리, 실패 이유 `code`), `lib/api.ts`(401이면 새 토큰으로 한 번 재시도), `session-guard.tsx`(세션 조회 실패 복구·만료 안내)
+- [x] **T122** 글 유실·중복 방지 — `PostEditor.tsx`(탭 종료·이동 시 즉시 자동저장, 복원 확인은 처음 한 번만), `draftStore.ts`(다른 탭의 원고 보존), `usePostMutations.ts`(캐시 무효화 실패를 저장 실패로 표시하지 않음)
+- [x] **T123** 백엔드 — 답글 깊이 상한 5단계, 무효 토큰 401(`optionalAuth`), 토큰 회전 트랜잭션·유예 조건 강화, 조회 시 `updatedAt` 유지, 자동 slug 예약어·길이, 공개 태그만 노출, sanitize `class` 제한
+- [x] **T124** 주소·캐시 — 한글 태그/카테고리 이중 인코딩 수정, 상세 페이지 실제 ISR 적용, 저장 시 RSS·사이트맵·공유 이미지 즉시 갱신, 프록시가 준 404를 "없는 글"로 캐시하지 않음(`lib/api.ts`)
+- [x] **T125** 읽기 화면 — 글꼴 자기 참조 수정·한글 줄바꿈, 표 스크롤·머리글 정렬, 다크 모드 주석 대비, 고정 목차, 페이지 번호 줄임(`Pagination.tsx`), 카테고리 링크(`CategoryNav.tsx`)
+- [x] **T126** 공통 화면 — 한국어 404·오류 화면(`not-found.tsx`, `error.tsx`), 403 홈 링크, 본문 바로가기, 터치 영역 40px, 아이콘(`icon.svg`)
+- [x] **T127** 회귀 테스트·CI — `security-test.mjs` 68 → 78개, `ci.yml`에 `next typegen` 추가(깨끗한 환경에서 타입체크가 실패하던 문제)
+- [ ] **T128** (후속) 새 글 탭 두 개가 같은 원고 보관함을 공유하는 문제, 댓글 목록 페이지 나누기
+- [x] **10 문서화** 📄 `docs/dev-log/2026-12-24_phase10_full-review-fixes.md` + `content/posts/2026-12-24-build-my-blog-16-expert-review.md`(DRAFT)
+
+---
+
 ## 📋 참고
 
 - 각 Phase 완료 전 보안 관련 태스크(`-S` 접미사)는 필수로 통과해야 완료로 간주합니다 (onggi-shop `SECURITY_CHECKLIST.md` 원칙 준용).

@@ -33,3 +33,4 @@
 | Phase 7 | SEO & 마무리 UI (메타/OG/sitemap/RSS/JSON-LD, 반응형·접근성·Lighthouse) | ✅ 완료 |
 | Phase 8 | 배포 & CI/CD | 🟡 코드·설정 준비 완료(CI/보안 감사/스모크 도구) — 실제 배포는 [guides/](./guides/README.md) 따라 진행 |
 | Phase 9 | 보안 점검 후속 조치 (2026-12-09 전체 점검 → T102~T120: 로그인 Rate Limit 방문자별 분리·HTML sanitize 강화·오픈 리다이렉트·보안 헤더/CSP·리프레시 토큰 회전/폐기 등) | ✅ 구현·검증 완료 — T118(시크릿 교체 판단, 사용자)·T120(선택) 남음. [dev-log](./dev-log/2026-12-09_phase9_security-hardening.md) |
+| Phase 10 | 전체 비평 2회와 후속 수정 (T121~T128: 세션 유지·글 유실 방지·한글 주소·답글 깊이 상한·읽기/모바일 화면) | ✅ 구현·검증 완료 — T128(후속) 남음. [dev-log](./dev-log/2026-12-24_phase10_full-review-fixes.md) |

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -11,6 +12,13 @@ interface PaginationProps {
   basePath: string;
   /** 페이지 이동 시 유지할 다른 쿼리 (예: 검색어/상태 필터) */
   query?: Record<string, string | undefined>;
+}
+
+/** 처음·끝·현재와 그 양옆만 남긴다. 페이지가 많을 때 전부 그리면 휴대폰에서 앞쪽 번호가 화면 밖으로 밀려 누를 수 없다. */
+function getVisiblePages(page: number, totalPages: number): number[] {
+  return [...new Set([1, page - 1, page, page + 1, totalPages])]
+    .filter((p) => p >= 1 && p <= totalPages)
+    .sort((a, b) => a - b);
 }
 
 export function Pagination({
@@ -32,7 +40,7 @@ export function Pagination({
   };
 
   return (
-    <nav className="flex items-center justify-center gap-1" aria-label="페이지네이션">
+    <nav className="flex flex-wrap items-center justify-center gap-1" aria-label="페이지네이션">
       <Link
         href={hrefFor(Math.max(1, page - 1))}
         aria-label="이전 페이지"
@@ -46,17 +54,25 @@ export function Pagination({
         <ChevronLeft className="h-4 w-4" aria-hidden />
       </Link>
 
-      {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-        <Link
-          key={p}
-          href={hrefFor(p)}
-          aria-current={p === page ? "page" : undefined}
-          className={cn(
-            buttonVariants({ variant: p === page ? "default" : "outline", size: "icon-sm" }),
+      {getVisiblePages(page, totalPages).map((p, i, pages) => (
+        <Fragment key={p}>
+          {i > 0 && p - pages[i - 1] > 1 && (
+            <span aria-hidden className="text-muted-foreground px-0.5 text-sm">
+              …
+            </span>
           )}
-        >
-          {p}
-        </Link>
+          <Link
+            href={hrefFor(p)}
+            aria-label={`${p}페이지`}
+            aria-current={p === page ? "page" : undefined}
+            className={cn(
+              buttonVariants({ variant: p === page ? "default" : "outline", size: "icon-sm" }),
+              "w-auto min-w-7 px-1.5",
+            )}
+          >
+            {p}
+          </Link>
+        </Fragment>
       ))}
 
       <Link

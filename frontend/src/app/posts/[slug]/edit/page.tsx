@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { apiFetch, ApiError } from "@/lib/api";
-import { auth } from "@/lib/auth";
+import { readSession } from "@/lib/auth";
 import { PostEditor } from "@/components/write/PostEditor";
 import type { PostDetail } from "@/types/post";
 
@@ -19,7 +19,7 @@ export default async function EditPostPage(props: PageProps<"/posts/[slug]/edit"
   const { slug: postId } = await props.params;
   const editPath = `/posts/${postId}/edit`;
 
-  const session = await auth();
+  const session = await readSession();
   if (!session?.user || session.error) {
     redirect(`/login?callbackUrl=${encodeURIComponent(editPath)}`);
   }

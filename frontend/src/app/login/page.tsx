@@ -5,10 +5,18 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { safeRedirectPath } from "@/lib/safeRedirect";
+import type { LoginErrorCode } from "@/types/auth";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+
+const LOGIN_ERROR_MESSAGES: Record<LoginErrorCode, string> = {
+  invalid: "이메일 또는 비밀번호가 올바르지 않습니다.",
+  suspended: "이용이 정지된 계정입니다. 관리자에게 문의해주세요.",
+  rate_limited: "로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도해주세요.",
+  unavailable: "로그인하지 못했습니다. 잠시 후 다시 시도해주세요.",
+};
 
 function LoginForm() {
   const router = useRouter();
@@ -35,8 +43,8 @@ function LoginForm() {
     setIsSubmitting(false);
 
     if (result?.error) {
-      // NextAuth는 authorize()에서 throw한 에러 메시지를 그대로 result.error에 담아준다.
-      setError(result.error === "CredentialsSignin" ? "이메일 또는 비밀번호가 올바르지 않습니다." : result.error);
+      // 실패 이유는 result.error가 아니라 result.code에 담겨 온다 (lib/auth.ts의 LoginError)
+      setError(LOGIN_ERROR_MESSAGES[result.code as LoginErrorCode] ?? LOGIN_ERROR_MESSAGES.unavailable);
       return;
     }
 
@@ -45,10 +53,12 @@ function LoginForm() {
   }
 
   return (
-    <div className="mx-auto flex max-w-sm flex-1 flex-col justify-center px-4 py-16">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
       <Card>
         <CardHeader>
-          <CardTitle>로그인</CardTitle>
+          <CardTitle>
+            <h1>로그인</h1>
+          </CardTitle>
           <CardDescription>이메일과 비밀번호를 입력해주세요.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -80,7 +90,11 @@ function LoginForm() {
               />
             </div>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
 
             <Button type="submit" disabled={isSubmitting} className="mt-2">
               {isSubmitting ? "로그인 중..." : "로그인"}
@@ -95,7 +109,7 @@ function LoginForm() {
           </p>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }
 

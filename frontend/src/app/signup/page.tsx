@@ -50,10 +50,12 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-sm flex-1 flex-col justify-center px-4 py-16">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
       <Card>
         <CardHeader>
-          <CardTitle>회원가입</CardTitle>
+          <CardTitle>
+            <h1>회원가입</h1>
+          </CardTitle>
           <CardDescription>이메일, 비밀번호, 닉네임을 입력해주세요.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -104,7 +106,11 @@ export default function SignupPage() {
               </p>
             </div>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
 
             <Button type="submit" disabled={isSubmitting} className="mt-2">
               {isSubmitting ? "가입 중..." : "회원가입"}
@@ -119,6 +125,6 @@ export default function SignupPage() {
           </p>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

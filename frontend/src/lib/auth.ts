@@ -1,17 +1,45 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { API_BASE_URL } from "@/lib/api";
 import { internalApiHeaders } from "@/lib/internalApi";
-import type { AuthUser, LoginResponseData, RefreshResponseData } from "@/types/auth";
+import type { AuthUser, LoginErrorCode, LoginResponseData, RefreshResponseData } from "@/types/auth";
 
 /** Access Token 만료 15분 — 백엔드(backend/src/lib/jwt.ts)의 만료시간과 반드시 동일해야 한다. */
 const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
 
 /**
- * 리프레시 토큰은 1회용(회전)이다 — 응답에 새 refreshToken이 오므로 NextAuth JWT에 반드시 교체 저장한다.
- * 실패(만료·폐기·재사용 감지·정지)면 null → 세션이 무효화된다.
+ * 만료 몇 분 전부터 미리 갱신할지. 브라우저는 SESSION_POLL_SECONDS(components/layout/providers.tsx, 4분)마다 세션을 다시 읽으므로,
+ * 이 값이 그보다 길면 탭을 떠나지 않고 오래 글을 써도 화면이 가진 토큰이 만료되지 않는다.
  */
-async function refreshAccessToken(refreshToken: string): Promise<{ accessToken: string; refreshToken: string } | null> {
+const REFRESH_LEEWAY_MS = 5 * 60 * 1000;
+
+/**
+ * 로그인 실패 이유를 화면까지 전달하는 에러.
+ * Auth.js는 authorize()가 던진 일반 Error를 전부 "Configuration"으로 바꿔 숨기고, CredentialsSignin의 `code`만 signIn() 결과로 내보낸다.
+ */
+class LoginError extends CredentialsSignin {
+  constructor(code: LoginErrorCode) {
+    super();
+    this.code = code;
+  }
+}
+
+function toLoginErrorCode(status: number): LoginErrorCode {
+  if (status === 400 || status === 401) return "invalid";
+  if (status === 403) return "suspended";
+  if (status === 429) return "rate_limited";
+  return "unavailable";
+}
+
+type RefreshResult =
+  | { status: "ok"; accessToken: string; refreshToken: string }
+  /** 서버가 거부함(만료·폐기·재사용 감지·정지) — 다시 로그인해야 한다 */
+  | { status: "rejected" }
+  /** 서버에 닿지 못함·5xx — 세션 문제가 아니므로 다음 요청 때 다시 시도한다 */
+  | { status: "unavailable" };
+
+/** 리프레시 토큰은 1회용(회전)이다 — 응답에 새 refreshToken이 오므로 NextAuth JWT에 반드시 교체 저장한다. */
+async function refreshAccessToken(refreshToken: string): Promise<RefreshResult> {
   try {
     const res = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
       method: "POST",
@@ -21,17 +49,19 @@ async function refreshAccessToken(refreshToken: string): Promise<{ accessToken: 
       headers: { Cookie: `refreshToken=${refreshToken}`, ...internalApiHeaders() },
     });
 
+    if (res.status === 401) return { status: "rejected" };
+
     const body = await res.json();
-    if (!res.ok || !body?.success) return null;
+    if (!res.ok || !body?.success) return { status: "unavailable" };
 
     const data = body.data as RefreshResponseData;
-    return { accessToken: data.accessToken, refreshToken: data.refreshToken };
+    return { status: "ok", accessToken: data.accessToken, refreshToken: data.refreshToken };
   } catch {
-    return null;
+    return { status: "unavailable" };
   }
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const createAuthConfig = (refreshLeewayMs: number): NextAuthConfig => ({
   session: { strategy: "jwt" },
   events: {
     /**
@@ -73,16 +103,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // 방문자 IP를 함께 보내 백엔드 로그인 Rate Limit이 "방문자별"로 동작하게 한다 (lib/internalApi.ts)
           headers: { "Content-Type": "application/json", ...internalApiHeaders(request) },
           body: JSON.stringify({ email, password }),
+        }).catch(() => {
+          throw new LoginError("unavailable");
         });
 
         const body = await res.json().catch(() => null);
 
-        if (!res.ok || !body?.success) {
-          // NextAuth는 authorize()가 null을 반환하면 "CredentialsSignin" 에러로 처리한다.
-          // 백엔드가 준 구체적인 메시지(계정 정지, 비밀번호 오류 등)를 그대로 전달하기 위해
-          // Error를 throw하면 클라이언트의 signIn() 결과에서 error 메시지로 확인할 수 있다.
-          throw new Error(body?.message ?? "로그인에 실패했습니다.");
-        }
+        if (!res.ok || !body?.success) throw new LoginError(toLoginErrorCode(res.status));
 
         const data = body.data as LoginResponseData;
 
@@ -110,15 +137,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return token;
       }
 
-      // Access Token이 아직 유효하면 그대로 반환
-      if (Date.now() < (token.accessTokenExpires as number)) {
+      // 이미 거부된 세션은 다시 시도해도 살아나지 않는다 (components/layout/session-guard.tsx가 재로그인을 안내)
+      if (token.error) return token;
+
+      // Access Token이 아직 충분히 유효하면 그대로 반환
+      if (Date.now() < (token.accessTokenExpires as number) - refreshLeewayMs) {
         return token;
       }
 
-      // 만료되었으면 Refresh Token으로 재발급 시도
+      // 만료되었거나 곧 만료되면 Refresh Token으로 재발급 시도
       const refreshed = await refreshAccessToken(token.refreshToken as string);
-      if (!refreshed) {
-        // 재발급 실패 — 세션을 무효화하기 위해 에러 표시를 남긴다 (session에서 감지해 로그아웃 처리)
+      if (refreshed.status === "unavailable") return token;
+      if (refreshed.status === "rejected") {
         return { ...token, error: "RefreshAccessTokenError" as const };
       }
 
@@ -139,3 +169,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+
+/** 라우트 핸들러(/api/auth/*)와 proxy.ts용 — 갱신된 토큰을 응답 쿠키에 저장할 수 있다. */
+export const { handlers, auth } = NextAuth(createAuthConfig(REFRESH_LEEWAY_MS));
+
+/**
+ * 서버 컴포넌트·서버 액션용. 여기서는 Auth.js가 쿠키를 다시 쓰지 못해, 토큰을 회전하면 새 토큰이 버려지고
+ * 브라우저에는 이미 폐기된 옛 토큰이 남는다(10초 뒤 재사용으로 감지되어 로그아웃). 그래서 미리 갱신하지 않는다.
+ */
+export const { auth: readSession } = NextAuth(createAuthConfig(0));

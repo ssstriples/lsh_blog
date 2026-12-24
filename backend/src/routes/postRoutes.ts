@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import {
   create,
   update,
@@ -18,15 +18,19 @@ import { requireOwnership } from "@/middlewares/ownershipMiddleware";
 import { uploadImageMiddleware } from "@/middlewares/uploadMiddleware";
 import { commentRateLimiter } from "@/middlewares/commentRateLimiter";
 import { likeRateLimiter } from "@/middlewares/likeRateLimiter";
-import { uploadRateLimiter, postCreateRateLimiter, viewRateLimiter } from "@/middlewares/abuseRateLimiter";
+import { uploadRateLimiter, postCreateRateLimiter, searchRateLimiter, viewRateLimiter } from "@/middlewares/abuseRateLimiter";
 import { getPostAuthorId } from "@/services/postService";
 
 const router = Router();
 
 const ownershipCheck = requireOwnership((req) => getPostAuthorId(req.params.id as string));
 
+/** 목록에 검색어(q)가 붙으면 /api/search와 같은 비싼 ILIKE 쿼리가 되므로 검색 한도를 함께 적용한다 */
+const limitWhenSearching: RequestHandler = (req, res, next) =>
+  req.query.q ? searchRateLimiter(req, res, next) : next();
+
 // 🔓 공개 — "/feed"는 "/:slug"보다 먼저 등록해야 slug로 해석되지 않는다
-router.get("/", list);
+router.get("/", limitWhenSearching, list);
 router.get("/feed", feed);
 router.get("/:slug", detail);
 // 조회 기록은 브라우저가 직접 보낸다 (상세 GET은 ISR/메타데이터용 서버 호출도 받으므로 세지 않음)
@@ -49,7 +53,7 @@ router.post("/upload-image", requireAuth, requireActiveUser, uploadRateLimiter, 
 
 // 🔑 로그인 + 소유권 검증 (본인 글만, ADMIN 예외)
 // 수정 화면 진입용 조회 — DRAFT도 내려주므로 반드시 소유권 검증 뒤에 둔다
-router.get("/:id/edit", requireAuth, ownershipCheck, detailById);
+router.get("/:id/edit", requireAuth, requireActiveUser, ownershipCheck, detailById);
 router.patch("/:id", requireAuth, requireActiveUser, ownershipCheck, update);
 router.patch("/:id/status", requireAuth, requireActiveUser, ownershipCheck, updateStatus);
 router.delete("/:id", requireAuth, requireActiveUser, ownershipCheck, remove);

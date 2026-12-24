@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CategoryNav } from "@/components/post/CategoryNav";
 import { PostGrid } from "@/components/post/PostGrid";
 import { RSS_ALTERNATE } from "@/lib/site";
 
@@ -18,7 +19,8 @@ export default async function Home(props: PageProps<"/">) {
         <p className="text-muted-foreground mt-2">개발하면서 배운 것들을 기록합니다.</p>
       </section>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8">
+        <CategoryNav />
         <PostGrid page={page} basePath="/" />
       </main>
     </div>

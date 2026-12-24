@@ -4,8 +4,9 @@ import { z } from "zod";
  * 게시글 생성 입력 검증
  * - authorId는 여기 포함하지 않는다 — 컨트롤러에서 req.user.id로 서버가 강제 설정한다.
  */
-/** 직접 지정한 slug로 만들 수 없는 값 — /api/posts 의 고정 경로와 겹친다 */
-const RESERVED_POST_SLUGS = ["feed", "upload-image"];
+/** slug로 쓸 수 없는 값 — /api/posts 의 고정 경로(feed, upload-image), 프론트의 고정 경로(/posts/new)와 겹친다 */
+export const RESERVED_POST_SLUGS = ["feed", "upload-image", "new"];
+export const MAX_POST_SLUG_LENGTH = 100;
 
 /**
  * 썸네일은 우리 Cloudinary 계정(`https://res.cloudinary.com/<CLOUD_NAME>/…`)에 올린 이미지만 허용한다.
@@ -38,7 +39,7 @@ export const createPostSchema = z.object({
     .string()
     .trim()
     .min(1, "슬러그를 입력해주세요.")
-    .max(100, "슬러그는 100자 이내여야 합니다.")
+    .max(MAX_POST_SLUG_LENGTH, "슬러그는 100자 이내여야 합니다.")
     .regex(/^[a-z0-9-]+$/, "슬러그는 영문 소문자, 숫자, 하이픈(-)만 사용할 수 있습니다.")
     .refine((value) => !RESERVED_POST_SLUGS.includes(value), "사용할 수 없는 슬러그입니다.")
     .optional(), // 없으면 title로 자동 생성
@@ -73,7 +74,7 @@ export const listPostsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional().default(10),
   category: z.string().trim().optional(),
   tag: z.string().trim().optional(),
-  q: z.string().trim().optional(),
+  q: z.string().trim().max(100, "검색어는 100자 이내여야 합니다.").optional(),
   sort: z.enum(["latest", "popular"]).optional().default("latest"),
   authorId: z.string().cuid().optional(),
 });

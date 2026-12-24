@@ -6,7 +6,7 @@ export function PostToc({ items }: { items: TocItem[] }) {
   const minLevel = Math.min(...items.map((item) => item.level));
 
   return (
-    <nav aria-label="목차" className="sticky top-20 hidden w-56 shrink-0 lg:block">
+    <nav aria-label="목차" className="sticky top-20 hidden max-h-[calc(100vh-6rem)] w-56 shrink-0 self-start overflow-y-auto lg:block">
       <p className="mb-2 text-sm font-medium text-foreground">목차</p>
       <ul className="flex flex-col gap-1.5 border-l text-sm text-muted-foreground">
         {items.map((item) => (

@@ -211,6 +211,13 @@ await section("리프레시 토큰 폐기·회전·재사용 감지 (T106)", asy
   const afterLogout = await refreshWith(v.refreshToken);
   check("로그아웃한 refreshToken은 즉시 거부 (탈취 토큰 7일 유효 문제 해결)", afterLogout.status === 401, afterLogout.status);
 
+  // 회전 직후 로그아웃 — 유예 시간 안이라도 체인이 끊겼으면 옛 토큰으로 되살릴 수 없다
+  const w = await newUser();
+  const rotated = (await refreshWith(w.refreshToken)).json?.data?.refreshToken;
+  await api("POST", "/api/auth/logout", { body: { refreshToken: rotated } });
+  const revived = await refreshWith(w.refreshToken);
+  check("회전 직후 로그아웃하면 유예 시간 안의 옛 토큰도 거부 → 401", revived.status === 401, revived.status);
+
   const noTokenLogout = await api("POST", "/api/auth/logout", { body: {} });
   check("토큰 없는 로그아웃도 에러 없이 200 (Access Token 만료 후에도 로그아웃 가능)", noTokenLogout.status === 200);
 
@@ -241,6 +248,7 @@ await section("게시글 HTML sanitize — 저장/조회 (T103)", async () => {
     '<img src="x" onerror="alert(1)">',
     "<script>alert(1)</script>",
     '<pre><code class="language-ts">const a = 1;</code></pre>',
+    '<a href="https://evil.example/login" class="fixed inset-0 z-50">class 덮개</a>',
   ].join("");
   const slug = `sectest-${rand()}`;
   const created = await api("POST", "/api/posts", { token: u.token, body: { title: "[sectest] sanitize", slug, content: payload, status: "PUBLISHED" } });
@@ -250,6 +258,7 @@ await section("게시글 HTML sanitize — 저장/조회 (T103)", async () => {
   const html = got.json?.data?.content ?? "";
   check("iframe 제거", !/<iframe/i.test(html));
   check("position:fixed 오버레이 스타일 제거", !/position\s*:/i.test(html));
+  check("사이트 CSS class를 빌린 오버레이 제거 (class는 language-*만 허용)", !/inset-0/.test(html));
   check("form/input/button 제거", !/<(form|input|button)/i.test(html));
   check("script 제거", !/<script/i.test(html));
   check("onerror 제거", !/onerror/i.test(html));
@@ -281,6 +290,14 @@ await section("입력 검증 (T109 · T111)", async () => {
   check("슬러그 101자 거부 (400)", (await post({ slug: "a".repeat(101) })).status === 400);
   check("존재하지 않는 categoryId → 400 (500 아님)", (await post({ categoryId: "cjld2cjxh0000qzrmn831i7rn" })).status === 400);
 
+  // 자동 생성 slug도 예약어·길이 규칙을 지킨다
+  for (const [name, title] of [["예약어(New)", "New"], ["긴 제목(200자)", "a".repeat(200)]]) {
+    const auto = await post({ title });
+    const autoSlug = auto.json?.data?.slug ?? "";
+    check(`자동 생성 slug: ${name} → 예약어가 아니고 100자 이내`, auto.status === 201 && autoSlug !== "new" && autoSlug.length <= 100, autoSlug);
+    if (auto.status === 201) await api("DELETE", `/api/posts/${auto.json.data.id}`, { token: u.token });
+  }
+
   // 태그 slug 충돌이 500을 내지 않는다 ("C#"과 "C" → 둘 다 slug "c")
   const a = rand();
   const clash = await post({ tags: [`${a}C#`, `${a}C`, "😀", "🙂"], slug: `sectest-${rand()}` });
@@ -289,6 +306,45 @@ await section("입력 검증 (T109 · T111)", async () => {
 
   const gdel = await api("POST", "/api/comments/x/guest-delete", { body: { password: "a".repeat(101) } });
   check("게스트 삭제 비밀번호 101자 거부 (400)", gdel.status === 400, gdel.status);
+});
+
+// ────────────────────────────────────────────────────────────────
+await section("댓글·조회·태그 — 전체 비평 후속 (Phase 10)", async () => {
+  const u = await newUser();
+  const tag = `sectest${rand()}`;
+  const created = await api("POST", "/api/posts", { token: u.token, body: { title: "[sectest] comments", content: "<p>x</p>", slug: `sectest-${rand()}`, tags: [tag] } });
+  const id = created.json?.data?.id;
+  const slug = created.json?.data?.slug;
+  const hasTag = async () => (await api("GET", "/api/tags")).json?.data?.find((t) => t.name === tag);
+  check("임시저장 글에만 쓰인 태그는 공개되지 않음", (await hasTag()) === undefined);
+  await api("PATCH", `/api/posts/${id}/status`, { token: u.token, body: { status: "PUBLISHED" } });
+  check("발행하면 태그와 postCount가 내려옴", (await hasTag())?.postCount === 1);
+
+  const badToken = await api("POST", `/api/posts/${id}/comments`, { token: "expired.or.invalid", body: { content: "x" } });
+  check("무효 토큰 댓글 → 401 (조용히 게스트로 취급하지 않음)", badToken.status === 401, badToken.status);
+
+  // 답글을 7번 이어 달아도 트리는 5단계를 넘지 않는다
+  // (댓글 한도가 IP당 10회/분이라, 스모크 테스트 직후 1분 안에 실행하면 429로 실패할 수 있다)
+  let parentId;
+  for (let i = 0; i < 7; i++) {
+    const c = await api("POST", `/api/posts/${id}/comments`, { token: u.token, body: { content: `답글 ${i}`, parentId } });
+    if (c.status !== 201) {
+      check("답글 작성 201", false, JSON.stringify(c.json));
+      break; // 아래의 글 삭제까지는 반드시 진행한다 — 테스트 글이 공개 상태로 남지 않도록
+    }
+    parentId = c.json.data.id;
+  }
+  const depthOf = (nodes) => (nodes.length === 0 ? -1 : 1 + Math.max(...nodes.map((n) => depthOf(n.replies))));
+  const tree = (await api("GET", `/api/posts/${id}/comments`)).json?.data;
+  check("답글 깊이 상한 5단계, 댓글 7개 모두 유지", depthOf(tree?.comments ?? []) === 5 && tree?.totalCount === 7, `${depthOf(tree?.comments ?? [])} / ${tree?.totalCount}`);
+
+  const before = (await api("GET", `/api/posts/${slug}`)).json?.data;
+  await api("POST", `/api/posts/${id}/view`);
+  const after = (await api("GET", `/api/posts/${slug}`)).json?.data;
+  check("조회 기록은 viewCount만 올리고 updatedAt은 그대로", after?.viewCount === before?.viewCount + 1 && after?.updatedAt === before?.updatedAt, `${before?.viewCount}→${after?.viewCount}`);
+
+  check("목록 검색어 101자 거부 (400)", (await api("GET", `/api/posts?q=${"a".repeat(101)}`)).status === 400);
+  await api("DELETE", `/api/posts/${id}`, { token: u.token });
 });
 
 // ────────────────────────────────────────────────────────────────

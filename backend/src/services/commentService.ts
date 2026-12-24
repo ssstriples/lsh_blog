@@ -17,6 +17,12 @@ const GUEST_PASSWORD_SALT_ROUNDS = 10;
  */
 const GUEST_OWNER_ID = "__guest__";
 
+/**
+ * 답글 단계 상한 (최상위 댓글 = 0). 제한이 없으면 답글을 계속 이어 달아 트리를 수천 단으로 만들 수 있고,
+ * 재귀로 조립·직렬화하는 댓글 조회가 스택 초과(500)로 죽는다. 상한에 닿은 댓글에 단 답글은 그 댓글의 "옆"에 붙인다.
+ */
+const MAX_REPLY_DEPTH = 5;
+
 const COMMENT_SELECT = {
   id: true,
   parentId: true,
@@ -117,6 +123,27 @@ export async function listComments(postId: string) {
   };
 }
 
+/** 답글을 붙일 부모 id를 정한다 — 부모가 이미 상한 깊이면 부모의 부모에 붙여 더 깊어지지 않게 한다. */
+async function resolveParentId(parentId: string, postId: string): Promise<string> {
+  const parent = await prisma.comment.findFirst({
+    where: { id: parentId, postId, deletedAt: null },
+    select: { parentId: true },
+  });
+  if (!parent) throw new AppError("답글을 달 댓글을 찾을 수 없습니다.", 400);
+
+  let depth = 0;
+  let ancestorId = parent.parentId;
+  while (ancestorId && depth < MAX_REPLY_DEPTH) {
+    depth += 1;
+    const ancestor: { parentId: string | null } | null = await prisma.comment.findUnique({
+      where: { id: ancestorId },
+      select: { parentId: true },
+    });
+    ancestorId = ancestor?.parentId ?? null;
+  }
+  return depth >= MAX_REPLY_DEPTH && parent.parentId ? parent.parentId : parentId;
+}
+
 /** POST /api/posts/:postId/comments — 로그인 유저 또는 게스트(닉네임+비밀번호) */
 export async function createComment(postId: string, input: CreateCommentInput, user?: AuthUser) {
   await assertCommentablePost(postId);
@@ -124,15 +151,8 @@ export async function createComment(postId: string, input: CreateCommentInput, u
   const content = sanitizeCommentContent(input.content);
   if (!content) throw new AppError("댓글 내용을 입력해주세요.", 400);
 
-  if (input.parentId) {
-    const parent = await prisma.comment.findFirst({
-      where: { id: input.parentId, postId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!parent) throw new AppError("답글을 달 댓글을 찾을 수 없습니다.", 400);
-  }
-
-  const base = { postId, content, parentId: input.parentId ?? null };
+  const parentId = input.parentId ? await resolveParentId(input.parentId, postId) : null;
+  const base = { postId, content, parentId };
 
   if (user) {
     // Access Token(15분)이 살아있는 동안 정지/탈퇴된 계정도 막기 위해 DB에서 현재 상태를 다시 확인한다.

@@ -51,7 +51,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           disableTransitionOnChange
         >
           <Providers>
+            <a
+              href="#content"
+              className="bg-background sr-only z-50 rounded-lg border px-4 py-2 text-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            >
+              본문 바로가기
+            </a>
             <Header />
+            <div id="content" tabIndex={-1} />
             {children}
             <Toaster />
           </Providers>

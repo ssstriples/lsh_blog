@@ -9,11 +9,13 @@ import { NextResponse } from "next/server";
 export default auth((req) => {
   const { pathname } = req.nextUrl;
   const session = req.auth;
+  // error = 리프레시 토큰이 거부된 세션 — 겉보기엔 로그인 상태지만 모든 API가 401이라 다시 로그인해야 한다
+  const isLoggedIn = Boolean(session?.user && !session.error);
 
   const isWritePage = pathname === "/posts/new" || /^\/posts\/[^/]+\/edit$/.test(pathname);
 
   if (pathname.startsWith("/my") || isWritePage) {
-    if (!session?.user) {
+    if (!isLoggedIn) {
       const loginUrl = new URL("/login", req.nextUrl.origin);
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
@@ -21,12 +23,12 @@ export default auth((req) => {
   }
 
   if (pathname.startsWith("/admin")) {
-    if (!session?.user) {
+    if (!isLoggedIn) {
       const loginUrl = new URL("/login", req.nextUrl.origin);
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
     }
-    if (session.user.role !== "ADMIN") {
+    if (session?.user.role !== "ADMIN") {
       return NextResponse.redirect(new URL("/403", req.nextUrl.origin));
     }
   }

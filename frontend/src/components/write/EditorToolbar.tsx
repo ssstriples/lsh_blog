@@ -70,7 +70,7 @@ function ToolbarButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-xs transition-colors disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4",
+        "text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-7 min-w-7 pointer-coarse:h-10 pointer-coarse:min-w-10 items-center justify-center rounded-md px-1.5 text-xs transition-colors disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4",
         active && "bg-muted text-foreground",
       )}
     >

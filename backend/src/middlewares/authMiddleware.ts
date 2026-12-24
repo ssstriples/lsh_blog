@@ -43,7 +43,9 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction): v
 
 /**
  * 로그인은 되어있지 않아도 되지만, 되어있다면 req.user를 채워주는 선택적 인증.
- * (예: 게스트도 볼 수 있는 글 목록에서, 로그인 유저에게는 "내 글" 표시를 추가하는 경우)
+ * (예: 게스트도 쓸 수 있는 댓글/좋아요에서, 로그인 유저는 계정 기준으로 처리하는 경우)
+ * ⚠️ 토큰이 "없으면" 비로그인이지만, 토큰이 "있는데 무효면" 401이다. 만료된 회원을 조용히 게스트로 취급하면
+ *    회원 댓글이 "닉네임과 비밀번호가 필요합니다"로 거절되거나 좋아요가 게스트 몫으로 한 번 더 집계된다.
  */
 export function optionalAuth(req: Request, _res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
@@ -54,7 +56,7 @@ export function optionalAuth(req: Request, _res: Response, next: NextFunction): 
       const payload = verifyAccessToken(token);
       req.user = { id: payload.sub, role: payload.role };
     } catch {
-      // 토큰이 유효하지 않아도 그냥 비로그인으로 취급하고 통과시킨다.
+      throw new AppError("토큰이 유효하지 않거나 만료되었습니다.", 401);
     }
   }
 
@@ -62,21 +64,23 @@ export function optionalAuth(req: Request, _res: Response, next: NextFunction): 
 }
 
 /**
- * 쓰기(작성/수정/업로드) 라우트용 — 계정이 지금도 사용 가능한지 DB에서 다시 확인한다.
+ * 쓰기(작성/수정/업로드)와 소유권 검증 라우트용 — 계정이 지금도 사용 가능한지 DB에서 다시 확인한다.
  * Access Token은 발급 시점의 정보라, 관리자가 정지(SUSPENDED)해도 만료(15분)까지는 유효하다.
  * (Refresh는 이미 정지 계정을 거부하므로, 이 미들웨어로 "남은 15분" 동안의 쓰기를 막는다.)
- * requireAuth 이후에 사용해야 함.
+ * role도 DB의 현재 값으로 덮어쓴다 — 강등된 관리자가 남은 토큰으로 requireOwnership의 ADMIN 예외를 쓰지 못하게 한다.
+ * requireAuth 이후, requireOwnership 이전에 사용해야 함.
  */
 export async function requireActiveUser(req: Request, _res: Response, next: NextFunction): Promise<void> {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.user!.id },
-      select: { status: true, deletedAt: true },
+      select: { role: true, status: true, deletedAt: true },
     });
     if (!user || user.deletedAt) throw new AppError("로그인이 필요합니다.", 401);
     if (user.status === "SUSPENDED") {
       throw new AppError("정지된 계정입니다. 관리자에게 문의해주세요.", 403);
     }
+    req.user!.role = user.role;
     next();
   } catch (err) {
     next(err);

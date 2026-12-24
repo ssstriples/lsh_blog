@@ -77,7 +77,7 @@ Cookie: refreshToken=<token>  (HttpOnly; Secure; SameSite=Strict; path=/api/auth
 
 ### GET `/api/posts` 예시
 ```json
-// Query: ?page=1&limit=10&category=dev&tag=nextjs&q=검색어&sort=latest&authorId=cuid_...
+// Query: ?page=1&limit=10&category=dev&tag=nextjs&q=검색어&sort=latest&authorId=cuid_...  (q는 최대 100자)
 // Response 200
 {
   "success": true,
@@ -108,7 +108,7 @@ Cookie: refreshToken=<token>  (HttpOnly; Secure; SameSite=Strict; path=/api/auth
 | Method | Endpoint | 인증 | 설명 |
 |---|---|---|---|
 | GET | `/api/categories` | 🔓 | 카테고리 목록 |
-| GET | `/api/tags` | 🔓 | 태그 목록 |
+| GET | `/api/tags` | 🔓 | 태그 목록 — 공개 글에 쓰인 태그만, `postCount` 포함(많은 순) |
 | POST | `/api/admin/categories` | 🛡️ | 카테고리 생성 |
 | PATCH | `/api/admin/categories/:id` | 🛡️ | 수정 |
 | DELETE | `/api/admin/categories/:id` | 🛡️ | 삭제 |
@@ -118,7 +118,7 @@ Cookie: refreshToken=<token>  (HttpOnly; Secure; SameSite=Strict; path=/api/auth
 | Method | Endpoint | 인증 | 설명 |
 |---|---|---|---|
 | GET | `/api/posts/:postId/comments` | 🔓 | 댓글 목록 (대댓글 포함 트리, `totalCount`). 답글이 남은 삭제 댓글은 `isDeleted: true`로 자리만 유지 |
-| POST | `/api/posts/:postId/comments` | 🔓(게스트 허용) | 댓글 작성 — 로그인 시 `userId` 서버 강제 설정, 비로그인 시 `guestName`+`guestPassword` 필수. 10회/1분 Rate Limit, 평문 sanitize |
+| POST | `/api/posts/:postId/comments` | 🔓(게스트 허용) | 댓글 작성 — 로그인 시 `userId` 서버 강제 설정, 비로그인 시 `guestName`+`guestPassword` 필수. 10회/1분 Rate Limit, 평문 sanitize. 답글은 5단계까지(더 깊으면 바로 위 댓글의 형제로 붙음). 토큰이 있는데 무효면 게스트로 취급하지 않고 401 |
 | DELETE | `/api/comments/:id` | 🔑 | **삭제 — 본인 댓글만 가능 (ADMIN 예외, ADMIN은 게스트 댓글도 삭제 가능)** |
 | POST | `/api/comments/:id/guest-delete` | 🔓 | 게스트 댓글 삭제 — `{ password }` 확인 (실패 10회/15분 Rate Limit) |
 

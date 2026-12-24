@@ -17,7 +17,7 @@ export function AdminNav() {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="관리자 메뉴" className="flex gap-1 overflow-x-auto border-b">
+    <nav aria-label="관리자 메뉴" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
       {LINKS.map((link) => {
         const active =
           link.href === "/admin" ? pathname === "/admin" : pathname.startsWith(link.href);

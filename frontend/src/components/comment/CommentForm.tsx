@@ -96,7 +96,7 @@ export function CommentForm({ postId, parentId, onDone, onCancel }: CommentFormP
         autoFocus={Boolean(parentId)}
         value={content}
         onChange={(e) => setContent(e.target.value)}
-        className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full resize-y rounded-lg border bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:ring-3"
+        className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full resize-y rounded-lg border bg-transparent px-2.5 py-2 text-base outline-none md:text-sm focus-visible:ring-3"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">

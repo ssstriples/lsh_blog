@@ -14,10 +14,16 @@ import { CommentSection } from "@/components/comment/CommentSection";
 import { LikeButton } from "@/components/post/LikeButton";
 import { ViewTracker } from "@/components/post/ViewTracker";
 import { formatDate } from "@/lib/formatDate";
+import { cn } from "@/lib/utils";
 import type { PostDetail } from "@/types/post";
 
 // ISR — 60초마다 재검증, 그 사이엔 캐시된 정적 페이지를 제공한다.
 export const revalidate = 60;
+
+/** 빈 배열이라도 있어야 동적 경로가 "첫 요청 때 만들어 캐시"(ISR)된다 — 없으면 방문할 때마다 본문을 다시 렌더링한다. */
+export async function generateStaticParams() {
+  return [];
+}
 
 /** 게시글별 메타 태그 — 검색 결과 제목/설명, SNS 공유 카드(OG 이미지는 같은 폴더의 opengraph-image.tsx) */
 export async function generateMetadata(props: PageProps<"/posts/[slug]">): Promise<Metadata> {
@@ -80,7 +86,10 @@ export default async function PostDetailPage(props: PageProps<"/posts/[slug]">) 
   const { html, toc } = await renderPostContent(post.content);
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+    // 목차가 없는 글은 폭을 좁혀, 목차가 있는 글과 같은 줄 길이(약 46rem)로 읽히게 한다
+    <main
+      className={cn("mx-auto w-full flex-1 px-4 py-8", toc.length > 0 ? "max-w-5xl" : "max-w-3xl")}
+    >
       {/* JSON.stringify는 "</script>" 같은 문자열을 막지 못한다 — "<"를 유니코드 이스케이프해 스크립트 탈출(XSS)을 차단 */}
       <script
         type="application/ld+json"
@@ -103,6 +112,17 @@ export default async function PostDetailPage(props: PageProps<"/posts/[slug]">) 
                 <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
               </>
             )}
+            {post.category && (
+              <>
+                <span aria-hidden>·</span>
+                <Link
+                  href={`/category/${encodeURIComponent(post.category.slug)}`}
+                  className="hover:text-foreground"
+                >
+                  {post.category.name}
+                </Link>
+              </>
+            )}
             <span aria-hidden>·</span>
             <span className="inline-flex items-center gap-1">
               <Eye className="h-4 w-4" aria-hidden />
@@ -116,13 +136,13 @@ export default async function PostDetailPage(props: PageProps<"/posts/[slug]">) 
 
       <div className="flex gap-8 py-8">
         <PostToc items={toc} />
-        <div className="min-w-0 flex-1">
+        <div className="mx-auto max-w-[46rem] min-w-0 flex-1 lg:mx-0">
           <PostContent html={html} />
 
           {post.tags.length > 0 && (
             <div className="mt-8 flex flex-wrap gap-1.5">
               {post.tags.map(({ tag }) => (
-                <Badge key={tag.id} variant="outline" render={<Link href={`/tag/${tag.slug}`} />}>
+                <Badge key={tag.id} variant="outline" render={<Link href={`/tag/${encodeURIComponent(tag.slug)}`} />}>
                   #{tag.name}
                 </Badge>
               ))}

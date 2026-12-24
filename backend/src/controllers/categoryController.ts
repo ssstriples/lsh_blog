@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "@/middlewares/errorHandler";
 import { createCategorySchema, updateCategorySchema } from "@/schemas/categorySchema";
-import { listCategories, createCategory, updateCategory, deleteCategory, listTags } from "@/services/categoryService";
+import { listCategories, createCategory, updateCategory, deleteCategory } from "@/services/categoryService";
 
 function parseOrThrow<T>(schema: { safeParse: (v: unknown) => { success: boolean; data?: T; error?: any } }, value: unknown): T {
   const parsed = schema.safeParse(value);
@@ -53,16 +53,6 @@ export async function remove(req: Request, res: Response, next: NextFunction) {
   try {
     await deleteCategory(paramId(req.params.id));
     res.status(200).json({ success: true, message: "카테고리가 삭제되었습니다." });
-  } catch (err) {
-    next(err);
-  }
-}
-
-/** GET /api/tags — 공개 */
-export async function listTagsHandler(_req: Request, res: Response, next: NextFunction) {
-  try {
-    const tags = await listTags();
-    res.status(200).json({ success: true, data: tags });
   } catch (err) {
     next(err);
   }

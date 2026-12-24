@@ -13,13 +13,20 @@ const REUSE_GRACE_MS = 10_000;
 
 const REUSE_MESSAGE = "리프레시 토큰이 유효하지 않습니다. 다시 로그인해주세요.";
 
-/** 새 리프레시 토큰을 발급하고 DB 원장에 기록한다. familyId를 넘기면 같은 회전 체인으로 이어진다. */
-export async function issueRefreshToken(userId: string, familyId: string = crypto.randomUUID()) {
+/** 토큰 문자열과 DB 원장에 넣을 행을 만든다 (저장은 호출부가 한다). 같은 familyId면 같은 회전 체인이다. */
+function buildRefreshToken(userId: string, familyId: string) {
   const jti = crypto.randomUUID();
-  await prisma.refreshToken.create({
-    data: { id: jti, userId, familyId, expiresAt: new Date(Date.now() + REFRESH_TOKEN_COOKIE_MAX_AGE_MS) },
-  });
-  return { token: signRefreshToken({ sub: userId, jti }), familyId };
+  return {
+    token: signRefreshToken({ sub: userId, jti }),
+    record: { id: jti, userId, familyId, expiresAt: new Date(Date.now() + REFRESH_TOKEN_COOKIE_MAX_AGE_MS) },
+  };
+}
+
+/** 로그인 시 — 새 체인의 첫 리프레시 토큰을 발급하고 DB 원장에 기록한다. */
+export async function issueRefreshToken(userId: string) {
+  const { token, record } = buildRefreshToken(userId, crypto.randomUUID());
+  await prisma.refreshToken.create({ data: record });
+  return { token };
 }
 
 /**
@@ -41,7 +48,11 @@ export async function rotateRefreshToken(rawToken: string) {
     throw new AppError(REUSE_MESSAGE, 401);
   }
 
-  const withinGrace = stored.rotatedAt !== null && Date.now() - stored.rotatedAt.getTime() <= REUSE_GRACE_MS;
+  // 유예는 "체인이 아직 살아 있을 때"만 준다 — 회전 직후 로그아웃했다면 살아 있는 토큰이 없으므로 옛 토큰도 거부된다
+  const withinGrace =
+    stored.rotatedAt !== null &&
+    Date.now() - stored.rotatedAt.getTime() <= REUSE_GRACE_MS &&
+    (await prisma.refreshToken.count({ where: { familyId: stored.familyId, revokedAt: null } })) > 0;
   if (stored.revokedAt && !withinGrace) {
     // 🚨 폐기된 토큰이 다시 왔다(로그아웃·정지 후, 또는 회전 후 유예 시간 초과) → 정상 사용자와 탈취자가 같은 토큰을 갖고 있다는 뜻. 체인 전체를 끊는다.
     await revokeFamily(stored.familyId);
@@ -56,10 +67,13 @@ export async function rotateRefreshToken(rawToken: string) {
     throw new AppError("계정을 사용할 수 없습니다. 다시 로그인해주세요.", 401);
   }
 
-  // 조건부 업데이트 — 이미 다른 요청이 폐기했다면 count가 0이지만(유예 시간 안의 경쟁) 에러가 아니다
-  await prisma.refreshToken.updateMany({ where: { id: stored.id, revokedAt: null }, data: { revokedAt: new Date(), rotatedAt: new Date() } });
-
-  const next = await issueRefreshToken(user.id, stored.familyId);
+  // 조건부 업데이트 — 이미 다른 요청이 폐기했다면 count가 0이지만(유예 시간 안의 경쟁) 에러가 아니다.
+  // 폐기와 새 토큰 기록은 한 트랜잭션이어야 한다 — 그 사이에 들어온 동시 요청이 "살아 있는 토큰이 없는 체인"으로 오판하지 않도록.
+  const next = buildRefreshToken(user.id, stored.familyId);
+  await prisma.$transaction([
+    prisma.refreshToken.updateMany({ where: { id: stored.id, revokedAt: null }, data: { revokedAt: new Date(), rotatedAt: new Date() } }),
+    prisma.refreshToken.create({ data: next.record }),
+  ]);
   return { user, refreshToken: next.token };
 }
 

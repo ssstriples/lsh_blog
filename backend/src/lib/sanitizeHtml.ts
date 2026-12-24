@@ -9,6 +9,7 @@ import DOMPurify from "isomorphic-dompurify";
  *   허용 도메인 목록을 두고 hook에서 src를 검사하는 방식으로 추가한다.)
  * - form/input/button 등: 가짜 로그인 폼 → 금지
  * - style 속성: `position:fixed; inset:0` 으로 글이 화면 전체를 덮어 클릭을 가로챈다(클릭재킹) → 정렬/너비 몇 가지 속성만 허용
+ * - class 속성: 사이트 CSS에 이미 있는 `fixed inset-0 z-50` 같은 클래스를 빌려 style 없이도 같은 덮개를 만들 수 있다 → 코드 블록 언어 표시만 허용
  * - target="_blank" 링크: 새 창이 `window.opener`로 원래 탭을 조작(reverse tabnabbing) → rel="noopener noreferrer" 강제
  */
 const FORBID_TAGS = [
@@ -24,6 +25,16 @@ const ALLOWED_STYLE_PROPERTIES: Record<string, RegExp> = {
   width: /^\d{1,4}(\.\d{1,2})?(px|%)$/,
   "min-width": /^\d{1,4}(\.\d{1,2})?(px|%)$/,
 };
+
+/** 에디터(TipTap)가 만드는 class는 코드 블록의 `language-xxx`뿐이다 */
+const ALLOWED_CLASS = /^language-[\w-]+$/;
+
+function filterClass(value: string): string {
+  return value
+    .split(/\s+/)
+    .filter((name) => ALLOWED_CLASS.test(name))
+    .join(" ");
+}
 
 function filterStyle(style: string): string {
   return style
@@ -66,6 +77,12 @@ function installHooks() {
       else node.removeAttribute("style");
     }
 
+    if (node.hasAttribute("class")) {
+      const filtered = filterClass(node.getAttribute("class") ?? "");
+      if (filtered) node.setAttribute("class", filtered);
+      else node.removeAttribute("class");
+    }
+
     if (node.tagName === "A") {
       // 외부로 나가는 링크는 항상 noopener noreferrer — target이 없어도 붙여서 나쁠 것이 없다
       if (node.hasAttribute("target") || /^https?:/i.test(node.getAttribute("href") ?? "")) {
@@ -82,7 +99,7 @@ export function sanitizePostHtml(html: string): string {
   return DOMPurify.sanitize(html, {
     FORBID_TAGS,
     FORBID_ATTR,
-    // 코드 하이라이팅(Shiki), TipTap이 생성하는 마크업을 허용하기 위한 확장 속성
+    // TipTap이 생성하는 마크업을 허용하기 위한 확장 속성 (class 값은 위 hook이 다시 거른다)
     ADD_ATTR: ["target", "rel", "class", "data-language"],
   });
 }

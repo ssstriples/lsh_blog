@@ -36,11 +36,15 @@ function MyPostRow({ post }: { post: PostSummary }) {
         <Link href={titleHref} className="line-clamp-1 font-medium hover:underline">
           {post.title}
         </Link>
+        {/* 휴대폰에서는 상태 열을 숨기고 제목 아래에 보여준다 — 제목이 읽힐 폭을 확보하기 위해 */}
+        <div className="mt-1 sm:hidden">
+          <PostStatusBadge status={post.status} />
+        </div>
       </td>
-      <td className="py-3 pr-3">
+      <td className="hidden py-3 pr-3 sm:table-cell">
         <PostStatusBadge status={post.status} />
       </td>
-      <td className="text-muted-foreground py-3 pr-3 text-right tabular-nums">
+      <td className="text-muted-foreground hidden py-3 pr-3 text-right tabular-nums sm:table-cell">
         {post.status === "PUBLISHED" ? post.viewCount : "-"}
       </td>
       <td className="text-muted-foreground hidden py-3 pr-3 sm:table-cell">
@@ -134,10 +138,10 @@ export function MyPostList({ page, q, status }: MyPostListProps) {
               <thead className="text-muted-foreground border-b text-left">
                 <tr>
                   <th className="py-2 pr-3 font-medium">제목</th>
-                  <th className="w-24 py-2 pr-3 font-medium">상태</th>
-                  <th className="w-16 py-2 pr-3 text-right font-medium">조회수</th>
+                  <th className="hidden w-24 py-2 pr-3 font-medium sm:table-cell">상태</th>
+                  <th className="hidden w-16 py-2 pr-3 text-right font-medium sm:table-cell">조회수</th>
                   <th className="hidden w-36 py-2 pr-3 font-medium sm:table-cell">작성일</th>
-                  <th className="w-36 py-2 text-right font-medium">관리</th>
+                  <th className="w-40 py-2 text-right font-medium">관리</th>
                 </tr>
               </thead>
               <tbody>

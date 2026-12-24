@@ -20,17 +20,30 @@ interface DraftState {
   clearDraft: (key: string) => void;
 }
 
+/**
+ * 저장·삭제 직전에 localStorage를 다시 읽는다 — 이 스토어는 원고 전체를 한 덩어리로 쓰기 때문에,
+ * 다른 탭이 그사이 저장한 원고를 모른 채 쓰면 그 원고가 지워진다. (localStorage는 동기라 바로 반영된다)
+ */
+function syncFromStorage() {
+  void useDraftStore.persist.rehydrate();
+}
+
 export const useDraftStore = create<DraftState>()(
   persist(
     (set) => ({
       drafts: {},
-      saveDraft: (key, draft) => set((state) => ({ drafts: { ...state.drafts, [key]: draft } })),
-      clearDraft: (key) =>
+      saveDraft: (key, draft) => {
+        syncFromStorage();
+        set((state) => ({ drafts: { ...state.drafts, [key]: draft } }));
+      },
+      clearDraft: (key) => {
+        syncFromStorage();
         set((state) => {
           const drafts = { ...state.drafts };
           delete drafts[key];
           return { drafts };
-        }),
+        });
+      },
     }),
     {
       name: "lsh-blog-post-drafts",

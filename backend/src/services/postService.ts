@@ -394,7 +394,13 @@ export async function recordPostView(postId: string, clientIp: string) {
   if (!post) throw new AppError("게시글을 찾을 수 없습니다.", 404);
 
   try {
-    await prisma.postView.create({ data: { postId, ipHash: hashIp(clientIp) } });
+    // 한 트랜잭션으로 묶는다 — 증가만 실패하면 그 방문자는 유니크 제약 때문에 영영 집계되지 않는다.
+    // 증가는 raw SQL로 한다 — prisma.post.update는 조회수만 올려도 updatedAt(@updatedAt)을 바꿔서
+    // 사이트맵 lastmod·"수정일"·"내가 쓴 글" 정렬이 조회할 때마다 흔들린다.
+    await prisma.$transaction([
+      prisma.postView.create({ data: { postId, ipHash: hashIp(clientIp) } }),
+      prisma.$executeRaw`UPDATE "posts" SET "viewCount" = "viewCount" + 1 WHERE "id" = ${postId}`,
+    ]);
   } catch (err) {
     // 유니크 제약 위반(이미 조회한 IP)은 정상 — 조회수는 그대로 둔다
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
@@ -402,7 +408,6 @@ export async function recordPostView(postId: string, clientIp: string) {
     }
     throw err;
   }
-  await prisma.post.update({ where: { id: postId }, data: { viewCount: { increment: 1 } } });
   return { counted: true };
 }
 

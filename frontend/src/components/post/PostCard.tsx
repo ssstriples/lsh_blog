@@ -22,15 +22,15 @@ export function PostCard({ post }: { post: PostSummary }) {
           </div>
         )}
         <CardHeader>
-          <CardTitle className="line-clamp-2 text-lg">{post.title}</CardTitle>
+          <CardTitle className="line-clamp-2 text-lg font-semibold">{post.title}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
-          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
             <span>{post.author.name}</span>
             {post.publishedAt && (
               <>
                 <span aria-hidden>·</span>
-                <span>{formatDate(post.publishedAt)}</span>
+                <span className="whitespace-nowrap">{formatDate(post.publishedAt)}</span>
               </>
             )}
           </div>

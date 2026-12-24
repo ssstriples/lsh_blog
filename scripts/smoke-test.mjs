@@ -135,9 +135,12 @@ if (EMAIL && PASSWORD) {
     check("글 작성 201", create.status === 201, JSON.stringify(create.json));
     const post = create.json?.data;
     if (!post) return;
-    check("본문의 <script>가 제거됨(XSS sanitize)", !/<script/i.test(post.content));
 
-    check("상세 조회 200", (await api("GET", `/api/posts/${post.slug}`)).status === 200);
+    // 생성 응답에는 본문이 없다 — 상세를 다시 조회해 저장된 본문을 검사해야 한다
+    const detail = await api("GET", `/api/posts/${post.slug}`);
+    check("상세 조회 200", detail.status === 200);
+    const content = detail.json?.data?.content;
+    check("본문의 <script>가 제거됨(XSS sanitize)", typeof content === "string" && content.includes("smokeneedle") && !/<script/i.test(content), content);
     check("조회 기록 200", (await api("POST", `/api/posts/${post.id}/view`)).status === 200);
 
     const member = await api("POST", `/api/posts/${post.id}/comments`, { token, body: { content: "회원 댓글" } });

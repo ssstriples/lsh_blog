@@ -12,7 +12,8 @@ export async function generateMetadata(props: PageProps<"/tag/[slug]">): Promise
 }
 
 export default async function TagPage(props: PageProps<"/tag/[slug]">) {
-  const { slug } = await props.params;
+  // params는 퍼센트 인코딩된 채로 온다 — 풀지 않으면 API 호출 때 이중 인코딩되어 한글 태그가 항상 빈 목록이 된다
+  const slug = safeDecode((await props.params).slug);
   const { page: pageParam } = await props.searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
 

@@ -81,7 +81,7 @@ export function CommentItem({ comment, postId, postAuthorId, depth = 0 }: Commen
             {/* 댓글은 평문 — React가 이스케이프해서 렌더링하므로 HTML로 해석되지 않는다 */}
             <p className="text-sm break-words whitespace-pre-wrap">{comment.content}</p>
 
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-2">
               <Button variant="ghost" size="xs" onClick={() => setIsReplying((v) => !v)}>
                 <MessageSquareReply />
                 답글

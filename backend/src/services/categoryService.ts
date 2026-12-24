@@ -75,14 +75,3 @@ export async function deleteCategory(id: string) {
 
   await prisma.category.delete({ where: { id } });
 }
-
-/** GET /api/tags — 전체 태그 목록 (게시글 수 많은 순, 공개) */
-export async function listTags() {
-  const tags = await prisma.tag.findMany({
-    select: { id: true, name: true, slug: true, _count: { select: { posts: true } } },
-  });
-
-  return tags
-    .map((t) => ({ id: t.id, name: t.name, slug: t.slug, postCount: t._count.posts }))
-    .sort((a, b) => b.postCount - a.postCount);
-}

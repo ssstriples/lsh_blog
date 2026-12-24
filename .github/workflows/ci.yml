@@ -79,8 +79,9 @@ jobs:
       - name: 린트
         run: pnpm lint
 
+      # PageProps/LayoutProps 전역 타입은 Next가 생성한다 — 깨끗한 체크아웃에는 없으므로 먼저 만든다
       - name: 타입체크
-        run: pnpm exec tsc --noEmit
+        run: pnpm exec next typegen && pnpm exec tsc --noEmit
 
       # 백엔드 서버 없이도 빌드가 통과해야 한다 — sitemap/rss는 API에 닿지 못하면 빈 목록으로 폴백한다.
       # 아래 값은 CI 전용 더미 값이며 실제 비밀이 아니다.
