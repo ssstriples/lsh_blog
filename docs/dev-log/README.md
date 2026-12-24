@@ -30,6 +30,7 @@
 | [2026-12-04_phase8_deploy-prep-ci-security.md](./2026-12-04_phase8_deploy-prep-ci-security.md) | Phase 8 | 배포 준비: `pnpm start` 미동작(tsc-alias), trust proxy·X-Forwarded-For 위조 차단, Next.js 치명적 RCE 등 취약점 패치(`pnpm.overrides`, 메이저 고정 시행착오), 게스트 쿠키 SameSite, Rate Limit 상향, GitHub Actions CI/보안 감사/Dependabot, 스모크 테스트 스크립트, 사용자 가이드 8편 | 2026-12-04 |
 | [2026-12-09_phase9_security-hardening.md](./2026-12-09_phase9_security-hardening.md) | Phase 9 | 보안 점검 후속: 로그인 Rate Limit 방문자별 분리(`INTERNAL_API_SECRET`), HTML sanitize 단일화(iframe/style 차단), 리프레시 토큰 DB 회전·재사용 감지, 오픈 리다이렉트·CSP·업로드/검색 제한, 68개 보안 점검 스크립트 + 시간 이동으로 토큰 회전 검증 |
 | [2026-12-24_phase10_full-review-fixes.md](./2026-12-24_phase10_full-review-fixes.md) | Phase 10 (T121~T128) | 전체 비평 2회(로직·보안 / 디자인·편의성)와 후속 수정 — 토큰 미리 갱신·세션 복구, 원고 유실 방지, 한글 주소, 답글 깊이 상한, 모바일·404 화면, 회귀 테스트 78개 |
+| [2026-12-24_phase10_review-findings.md](./2026-12-24_phase10_review-findings.md) | Phase 10 (비평 목록) | 1·2차 비평 지적 45건의 심각도·처리 결과·확인 방법, 남은 일과 아무도 보지 못한 영역 |
 
 ## 작성 규칙
 
