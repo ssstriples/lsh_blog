@@ -39,10 +39,10 @@ JWT_ACCESS_SECRET=<운영용 새 값>
 JWT_REFRESH_SECRET=<운영용 새 값, 위와 다름>
 INTERNAL_API_SECRET=<01번 가이드에서 만든 값 — Vercel(프론트)에도 똑같이 넣는다. 없으면 운영 서버가 기동하지 않는다>
 CORS_ORIGIN=https://임시-또는-최종-프론트-주소
-CLOUDINARY_CLOUD_NAME=...
-CLOUDINARY_API_KEY=...
-CLOUDINARY_API_SECRET=...
+UPLOAD_DIR=/data/uploads
 ```
+
+- ⚠️ **`UPLOAD_DIR`에는 볼륨(Volume)이 꼭 필요합니다.** 서비스에 볼륨을 추가하고 마운트 경로를 `/data`로 지정하세요. 볼륨이 없으면 재배포할 때마다 업로드한 이미지가 **모두 사라집니다.**
 
 - `PORT`는 **넣지 않습니다** (Railway가 주입). 앱은 주입된 값을 그대로 씁니다.
 - `CORS_ORIGIN`은 프론트 주소를 아직 모르면 **일단 임시 값**(예: `https://example.com`)으로 두고,
@@ -89,7 +89,8 @@ curl -s -D - -o /dev/null -X OPTIONS https://xxxx.up.railway.app/api/posts \
 | Healthcheck 실패로 계속 재시작 | `/health`가 DB 연결을 확인하므로 `DATABASE_URL` 오류일 가능성이 가장 큼. 로그 확인 |
 | 모든 사용자가 갑자기 429(Too Many Requests) | `trust proxy`가 0이라 프록시 IP를 공유 중. `TRUST_PROXY_HOPS=1` 확인 |
 | 로그인은 되는데 프론트에서 CORS 에러 | `CORS_ORIGIN`에 프론트 주소가 정확히(프로토콜 포함, 끝 `/` 없음) 들어 있는지 → 수정 후 **재배포** |
-| 이미지 업로드 실패 | Cloudinary 3종 키 확인. 5MB/jpeg·png·webp·gif 제한 |
+| 이미지 업로드 실패 | 볼륨이 `/data`에 연결됐는지, 볼륨 여유 공간이 있는지 확인. 5MB/jpeg·png·webp·gif 제한 |
+| 재배포 후 이미지가 모두 깨짐 | 볼륨 없이 배포함 → 2단계의 `UPLOAD_DIR` 설명대로 볼륨 추가 후 이미지를 다시 업로드 |
 
 ## 비용·운영 메모
 
@@ -110,7 +111,7 @@ curl -s -D - -o /dev/null -X OPTIONS https://xxxx.up.railway.app/api/posts \
 | **15분간 요청이 없으면 슬립** | 다음 첫 요청이 깨어나는 데 약 1분 걸립니다. 그동안 방문자는 로딩 화면을 봅니다. 프론트(Next.js)가 서버 쪽에서 백엔드를 호출하는 구간(ISR/SSR)도 이때 타임아웃이 날 수 있으니 **배포 후 반드시 직접 확인**하세요. |
 | 월 750 인스턴스 시간 | 슬립 중에는 소모되지 않습니다. 한도를 넘으면 그 달 말까지 서비스가 정지됩니다. 슬립을 막으려고 24시간 깨워 두면 한 달(약 720~744시간)에 거의 딱 맞아 여유가 없습니다. |
 | 무료 Postgres는 30일 뒤 만료 | **Render의 무료 DB는 쓰지 마세요.** [01번](./01-production-db-and-secrets.md)에서 만든 Prisma Postgres를 그대로 `DATABASE_URL`에 넣습니다. |
-| 재시작·로컬 파일 휘발 | 이 프로젝트는 업로드를 Cloudinary로 바로 보내고(`memoryStorage`) 로그도 stdout이라 영향이 없습니다. |
+| 재시작·로컬 파일 휘발 | **업로드한 이미지가 재시작·재배포 때 사라집니다.** 이미지를 서버 디스크에 저장하므로 무료 플랜은 이미지 없는 시험용으로만 쓰세요. |
 | Pre-deploy Command, 셸 접속 불가 | 아래 3번처럼 빌드 명령에 마이그레이션을 붙이거나, 로컬에서 직접 실행합니다. |
 
 ### 설정 순서

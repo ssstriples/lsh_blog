@@ -16,7 +16,7 @@ Cookie: refreshToken=<token>  (HttpOnly; Secure; SameSite=Strict; path=/api/auth
 > - 리프레시 토큰은 DB(`refresh_tokens`)에서 추적되며 **사용할 때마다 회전**한다. 정지/탈퇴 계정은 로그인·갱신 불가, 정지 시 모든 세션 즉시 폐기.
 > - 로그인은 **IP(10/15분) + 계정(10/15분)** 이중 Rate Limit. Next 서버가 `X-Internal-Secret`(+`X-Client-IP`)을 보내면 방문자 IP 기준으로 계산한다(`INTERNAL_API_SECRET`).
 > - 업로드 계정당 30/시간, 글 생성 계정당 20/시간, 조회 기록 IP당 60/분, 검색 IP당 30/분.
-> - `thumbnailUrl`은 `https://res.cloudinary.com/<CLOUD_NAME>/…`만, 태그 30자, 글 slug 100자(예약어 `feed`·`upload-image` 불가), 없는 `categoryId`는 400.
+> - `thumbnailUrl`은 업로드 API가 돌려준 `/uploads/연/월/UUID.확장자`만, 태그 30자, 글 slug 100자(예약어 `feed`·`upload-image` 불가), 없는 `categoryId`는 400.
 > - 게시글 본문 HTML은 iframe/form/style(정렬·너비 제외) 등이 제거되고 링크에 `rel="noopener noreferrer"`가 붙는다.
 > - `/api/admin/*`는 JWT role에 더해 **DB에서 활성 관리자인지 재확인**한다.
 
@@ -73,7 +73,8 @@ Cookie: refreshToken=<token>  (HttpOnly; Secure; SameSite=Strict; path=/api/auth
 | PATCH | `/api/posts/:id` | � | **수정** — 본인 글만 가능 (ADMIN 예외) |
 | DELETE | `/api/posts/:id` | � | **소프트 삭제** — 본인 글만 가능 (ADMIN 예외) |
 | PATCH | `/api/posts/:id/status` | � | DRAFT/PUBLISHED 전환 — 본인 글만 가능 (ADMIN 예외) |
-| POST | `/api/posts/upload-image` | � | 에디터 이미지 업로드 (Cloudinary, 로그인 유저 누구나) |
+| POST | `/api/posts/upload-image` | � | 에디터 이미지 업로드 (서버 디스크 저장, 로그인 유저 누구나). 응답 `data.url`은 `/uploads/…` 상대 경로, 디스크 여유 부족 시 507 |
+| GET | `/uploads/*` | 🔓 | 업로드 이미지 제공 (1년 캐시, 전역 Rate Limit 제외). 브라우저는 프론트 주소로 요청하고 Next가 전달 |
 
 ### GET `/api/posts` 예시
 ```json

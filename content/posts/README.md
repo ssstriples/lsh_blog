@@ -52,3 +52,4 @@ summary: "목록 페이지에 보여줄 한 줄 요약"
 | [2026-12-04-build-my-blog-14-deploy-prep-ci-security-audit.md](./2026-12-04-build-my-blog-14-deploy-prep-ci-security-audit.md) | 기술 블로그를 직접 만들어보자 #14 — 배포 전에 꼭 해봐야 할 것들: 안 켜지는 서버, 위조되는 IP, 치명적 취약점 | DRAFT |
 | [2026-12-09-build-my-blog-15-security-hardening.md](./2026-12-09-build-my-blog-15-security-hardening.md) | 기술 블로그를 직접 만들어보자 #15 — 내 블로그를 직접 공격해 보고 구멍을 막은 기록 (보안 점검) | DRAFT |
 | [2026-12-24-build-my-blog-16-expert-review.md](./2026-12-24-build-my-blog-16-expert-review.md) | 기술 블로그를 직접 만들어보자 #16 — 까다로운 리뷰어에게 두 번 혼나고 고친 것들 | DRAFT |
+| [2026-12-24-build-my-blog-17-self-hosted-image-storage.md](./2026-12-24-build-my-blog-17-self-hosted-image-storage.md) | 기술 블로그를 직접 만들어보자 #17 — 이미지를 내 서버에 직접 보관하기 | DRAFT |

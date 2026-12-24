@@ -17,6 +17,7 @@
 | 구성 | 선택 | 이유 |
 |---|---|---|
 | DB | **PostgreSQL 17** (윈도우용 설치 파일) | Prisma 스키마·마이그레이션·`@prisma/adapter-pg`가 모두 PostgreSQL 전용. MySQL/MSSQL로 바꾸면 마이그레이션을 새로 만들어야 하고 얻는 것이 없음 |
+| 이미지 | **PC 디스크** (`C:\srv\uploads`) | 외부 서비스와 키가 필요 없음. 대신 백업을 직접 해야 함([§8](#8-운영)) |
 | 앱 실행 | Node 22 + **NSSM**(윈도우 서비스로 등록) | 로그인하지 않아도 부팅 시 자동 시작, 죽으면 자동 재시작, 로그 파일 저장 |
 | 외부 공개 | **Cloudflare Tunnel** | 공유기 포트를 열지 않고, 집 IP가 노출되지 않으며, HTTPS가 자동. 유동 IP여도 됨 |
 | 백업 | `pg_dump` + 작업 스케줄러 | 클라우드 DB의 자동 백업이 없어지므로 직접 해야 함 |
@@ -31,7 +32,6 @@
 
 | 서비스 | 용도 | 비고 |
 |---|---|---|
-| Cloudinary | 이미지 저장 | 키 3개가 없으면 백엔드가 기동하지 않음. PC 디스크에 저장하려면 코드 변경 필요([§9](#9-선택-나중에-해-볼-만한-것)) |
 | 도메인 | 고정 주소 | 연 1~2만 원대. Cloudflare에 등록되어 있어야 함 |
 | Anthropic API | AI 초안 | 선택 |
 
@@ -89,14 +89,15 @@ Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object 
 
 ## 3. 자체 호스팅용 코드 수정 (완료)
 
-기존 코드는 Vercel + Railway를 전제로 했습니다. 달라지는 2건은 2026-12-24에 수정했습니다. **운영 컴퓨터에서 받으려면 push되어 있어야 합니다.**
+기존 코드는 Vercel + Railway를 전제로 했습니다. 달라지는 3건은 2026-12-24에 수정했습니다. **운영 컴퓨터에서 받으려면 push되어 있어야 합니다.**
 
 | # | 위치 | 이전 문제 | 지금 동작 | 설정할 것 |
 |---|---|---|---|---|
 | 1 | `frontend/src/lib/internalApi.ts` | 방문자가 써 보낸 IP 헤더를 믿어 IP별 로그인 시도 제한을 우회할 수 있었음 | Vercel이 아니면 Cloudflare가 덮어쓰는 `CF-Connecting-IP`만 믿음 | 없음 (자동 구분). 운영 컴퓨터에 `VERCEL` 환경변수를 만들지 말 것 |
 | 2 | `frontend/src/lib/api.ts` | Next 서버가 같은 PC의 백엔드를 부를 때도 인터넷을 한 바퀴 돎 | `INTERNAL_API_URL`이 있으면 그 주소로 바로 호출. 브라우저는 계속 공개 주소 사용 | 프론트 `.env.local`에 `INTERNAL_API_URL` ([§5](#5-환경변수와-빌드)) |
+| 3 | `backend/src/lib/uploadStorage.ts`, `services/uploadService.ts`, `frontend/next.config.ts` | 이미지를 Cloudinary(외부 서비스)에 저장 | `UPLOAD_DIR` 폴더에 저장하고 `/uploads/…` 주소로 제공. 디스크 여유가 1GB 아래로 내려가면 DB를 지키기 위해 업로드만 거절 | 백엔드 `.env`에 `UPLOAD_DIR` ([§5](#5-환경변수와-빌드)) + 폴더 권한([§6-1](#6-1-백엔드-서비스)) |
 
-가짜 백엔드를 붙인 운영 빌드로 확인했습니다: 위조한 헤더는 무시되고, 로그인과 빌드 중 호출은 내부 주소로 가며, 내부 주소는 브라우저용 파일에 들어가지 않습니다. 실제 Cloudflare를 거친 확인은 [§7](#7-동작-확인)에서 합니다.
+1·2번은 가짜 백엔드를 붙인 운영 빌드로 확인했습니다: 위조한 헤더는 무시되고, 로그인과 빌드 중 호출은 내부 주소로 가며, 내부 주소는 브라우저용 파일에 들어가지 않습니다. 실제 Cloudflare를 거친 확인은 [§7](#7-동작-확인)에서 합니다.
 
 백엔드의 `TRUST_PROXY_HOPS`는 운영 기본값 `1`이 이 구조(앞단 프록시 1개)와 맞으므로 수정하지 않습니다.
 
@@ -176,7 +177,7 @@ git clone https://github.com/<계정>/lsh_blog.git C:\srv\lsh_blog
 ```
 
 ```powershell
-New-Item -ItemType Directory -Force C:\srv\logs, C:\srv\backup
+New-Item -ItemType Directory -Force C:\srv\logs, C:\srv\backup, C:\srv\uploads
 ```
 
 ## 5. 환경변수와 빌드
@@ -193,7 +194,7 @@ New-Item -ItemType Directory -Force C:\srv\logs, C:\srv\backup
 | `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | 서로 다른 새 값 |
 | `INTERNAL_API_SECRET` | 새 값 (프론트와 동일) |
 | `CORS_ORIGIN` | `https://blog.example.com` |
-| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | 기존 값 |
+| `UPLOAD_DIR` | `C:/srv/uploads` — 이미지 저장 폴더. 운영에서는 필수. 새 버전을 받을 때 건드리지 않도록 코드 폴더 밖에 둡니다 |
 | `ANTHROPIC_API_KEY` | 선택 |
 
 `C:\srv\lsh_blog\frontend\.env.local`
@@ -250,6 +251,7 @@ nssm set lsh-api DependOnService postgresql-x64-17
 sc.exe config lsh-api obj= "NT AUTHORITY\LocalService"
 icacls C:\srv\lsh_blog /grant "*S-1-5-19:(OI)(CI)RX"
 icacls C:\srv\logs /grant "*S-1-5-19:(OI)(CI)M"
+icacls C:\srv\uploads /grant "*S-1-5-19:(OI)(CI)M"
 nssm start lsh-api
 ```
 
@@ -333,11 +335,16 @@ $dir  = 'C:\srv\backup'
 $file = Join-Path $dir ("lsh_blog_{0:yyyy-MM-dd}.dump" -f (Get-Date))
 & 'C:\Program Files\PostgreSQL\17\bin\pg_dump.exe' -w -h localhost -U lsh_blog -d lsh_blog --format=custom --file=$file
 if ($LASTEXITCODE -ne 0) { throw "pg_dump failed: $LASTEXITCODE" }
+# 이미지는 DB 덤프에 들어 있지 않으므로 따로 복사한다 (새 파일만, 원본에서 지워져도 백업은 유지)
+robocopy C:\srv\uploads "$dir\uploads" /E /NP /NFL /NDL /NJH
+if ($LASTEXITCODE -ge 8) { throw "robocopy failed: $LASTEXITCODE" }
 Get-ChildItem $dir -Filter 'lsh_blog_*.dump' | Where-Object LastWriteTime -lt (Get-Date).AddDays(-14) | Remove-Item
+exit 0  # robocopy는 정상일 때도 1~7을 돌려준다
 ```
 
 작업 스케줄러에서 매일 새벽에 실행되도록 등록합니다. `pgpass.conf`를 만든 **같은 사용자**로, "사용자의 로그온 여부에 관계없이 실행"을 선택하세요.
 
+- DB와 이미지는 **둘 다** 있어야 복구됩니다. DB만 되살리면 글의 이미지가 모두 깨집니다.
 - 백업 파일은 **PC 밖에도** 보관합니다(외장 디스크, 암호화한 클라우드 저장소). 회원 정보가 들어 있으니 암호화하세요.
 - 월 1회는 빈 DB에 `pg_restore`로 복원해 봅니다.
 
@@ -380,11 +387,13 @@ nssm start lsh-web
 | 백엔드가 계속 재시작 | `C:\srv\logs\api.log` — 환경변수 검증 실패 이유가 출력됨 |
 | 로그인 실패 + 로그에 `UntrustedHost` | 프론트 `AUTH_URL` 누락 |
 | 브라우저 CORS 에러 | `CORS_ORIGIN`이 주소와 정확히 같은지(끝 `/` 없이) → `nssm restart lsh-api` |
-| 주소를 바꿨는데 그대로 | `NEXT_PUBLIC_*`는 빌드에 박힘 → 프론트 재빌드 |
+| 주소를 바꿨는데 그대로 | `NEXT_PUBLIC_*`와 이미지 전달 주소(`INTERNAL_API_URL`)는 빌드에 박힘 → 프론트 재빌드 |
+| 시작할 때 "업로드 폴더에 쓸 수 없습니다" | `UPLOAD_DIR` 경로 오타 또는 §6-1의 `icacls C:\srv\uploads` 누락 |
+| 글은 보이는데 이미지만 깨짐 | `C:\srv\uploads`에 파일이 있는지 → 있으면 `http://localhost:4100/uploads/…`로 직접 열어 확인 |
 
 ## 9. (선택) 나중에 해 볼 만한 것
 
-- **이미지를 PC 디스크에 저장**: Cloudinary 의존을 없앨 수 있지만 업로드 서비스, 썸네일 주소 검증, CSP, Next 이미지 설정, 백업 범위를 모두 바꿔야 합니다.
+- **안 쓰는 이미지 정리**: 글에서 지웠거나 올리기만 하고 저장하지 않은 이미지가 `C:\srv\uploads`에 남습니다. 용량이 문제가 되면 DB에 없는 파일을 찾아 지우는 스크립트를 만듭니다.
 - **PostgreSQL 메모리 설정**: 기본값으로 시작하고, 느려졌을 때 `shared_buffers`(예: 1GB)를 조정합니다.
 - **배포 스크립트화**: 위 배포 순서를 실패 시 중단하는 `.ps1` 하나로 묶습니다.
 
@@ -392,7 +401,7 @@ nssm start lsh-web
 
 - [ ] 운영할 컴퓨터에서 §2 확인 명령 실행
 - [ ] 도메인 준비 + Cloudflare 등록
-- [x] §3 코드 수정 2건 → [ ] push
+- [x] §3 코드 수정 3건 → [ ] push
 - [ ] §4 설치 → §5 환경변수·백엔드 빌드 → §6 서비스·터널·프론트
 - [ ] §7 확인 → §8 백업 등록과 복원 연습 → 공개
 

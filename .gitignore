@@ -27,6 +27,9 @@ pnpm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# 업로드 이미지 (UPLOAD_DIR을 비운 개발 환경의 기본 저장 폴더)
+backend/uploads/
+
 # Prisma
 prisma/*.db
 prisma/migrations/dev.db*

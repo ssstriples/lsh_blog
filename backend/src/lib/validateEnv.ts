@@ -9,9 +9,6 @@ const REQUIRED_ENV_VARS = [
   "JWT_REFRESH_SECRET",
   "CORS_ORIGIN",
   "DATABASE_URL",
-  "CLOUDINARY_CLOUD_NAME",
-  "CLOUDINARY_API_KEY",
-  "CLOUDINARY_API_SECRET",
 ] as const;
 
 /**
@@ -78,7 +75,9 @@ export function validateEnv(): void {
     if (isProduction) process.exit(1);
   }
 
-  const missing = REQUIRED_ENV_VARS.filter((key) => !process.env[key]);
+  // 운영에서만 필수: 기본값(backend/uploads)은 코드 폴더 안이라 재배포·재설치 때 이미지가 함께 지워질 수 있다 (lib/uploadStorage.ts)
+  const required: string[] = [...REQUIRED_ENV_VARS, ...(process.env.NODE_ENV === "production" ? ["UPLOAD_DIR"] : [])];
+  const missing = required.filter((key) => !process.env[key]);
 
   if (missing.length > 0) {
     // eslint-disable-next-line no-console

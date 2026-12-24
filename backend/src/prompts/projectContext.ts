@@ -8,7 +8,7 @@ lsh_blog — 누구나 회원가입 후 글을 쓸 수 있는 멀티 유저 기�
 
 기술 스택
 - 프론트엔드: Next.js 16 (App Router, TypeScript, Tailwind CSS, shadcn/ui), NextAuth v5 (Credentials → 백엔드 JWT), TanStack Query(서버 상태), Zustand(브라우저 임시저장), TipTap v3 에디터, Shiki 코드 하이라이팅, Recharts
-- 백엔드: Express 5 + TypeScript, Prisma 7 (PostgreSQL), Zod 4 입력 검증, JWT(Access 15분 + Refresh 7일 HttpOnly 쿠키), Cloudinary 이미지 업로드
+- 백엔드: Express 5 + TypeScript, Prisma 7 (PostgreSQL), Zod 4 입력 검증, JWT(Access 15분 + Refresh 7일 HttpOnly 쿠키), 이미지 업로드(서버 디스크 저장)
 - 주요 모델: User(role ADMIN/USER, status ACTIVE/SUSPENDED), Post(slug, status DRAFT/PUBLISHED, authorId, 소프트 삭제), Category, Tag/PostTag, Comment(parentId 트리, 게스트 댓글), PostView, PostLike
 
 백엔드 컨벤션

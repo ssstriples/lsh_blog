@@ -48,7 +48,7 @@ router.post("/:postId/like", likeRateLimiter, optionalAuth, toggleLike);
 // (쓰기 라우트는 requireActiveUser로 정지 계정을 토큰 만료 전에도 차단)
 router.post("/", requireAuth, requireActiveUser, postCreateRateLimiter, create);
 
-// 🔒 로그인 유저 누구나 — 에디터 이미지 업로드 (Cloudinary)
+// 🔒 로그인 유저 누구나 — 에디터 이미지 업로드 (서버 디스크 저장)
 router.post("/upload-image", requireAuth, requireActiveUser, uploadRateLimiter, uploadImageMiddleware, uploadPostImage);
 
 // 🔑 로그인 + 소유권 검증 (본인 글만, ADMIN 예외)

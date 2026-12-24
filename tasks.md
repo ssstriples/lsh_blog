@@ -337,6 +337,15 @@
 
 ---
 
+## 🖼️ PHASE 11 — 이미지 저장소를 서버 디스크로 (2026-12-24)
+
+- [x] **T130** Cloudinary 제거, 업로드 이미지를 서버 디스크에 저장 — `lib/uploadStorage.ts`(폴더·주소 규칙, 기동 시 쓰기 확인), `services/uploadService.ts`(UUID 이름, 디스크 여유 확인), `routes/uploadRoutes.ts`(`GET /uploads/*`), `next.config.ts`(`rewrites`·CSP·`localPatterns`). 운영 필수 환경변수 `UPLOAD_DIR` 추가
+- [x] **T130-S** 업로드 보안 회귀 테스트 — `security-test.mjs` 78 → 88개 (파일명 위조, 폴더 밖 접근, nosniff·CSP sandbox, 썸네일 주소 검증)
+- [ ] **T131** (후속·선택) 글에서 쓰지 않는 업로드 이미지 정리 스크립트
+- [x] **11 문서화** 📄 `docs/dev-log/2026-12-24_phase11_image-storage-on-disk.md` + `content/posts/2026-12-24-build-my-blog-17-self-hosted-image-storage.md`(DRAFT)
+
+---
+
 ## 📋 참고
 
 - 각 Phase 완료 전 보안 관련 태스크(`-S` 접미사)는 필수로 통과해야 완료로 간주합니다 (onggi-shop `SECURITY_CHECKLIST.md` 원칙 준용).

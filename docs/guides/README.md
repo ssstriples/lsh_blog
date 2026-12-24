@@ -35,7 +35,7 @@
 | `INTERNAL_API_SECRET` | ✅(운영) | 프론트와 **같은 값**, 32자 이상. 없으면 운영 서버가 기동하지 않음(개발은 경고만). 로그인 Rate Limit이 방문자 IP별로 동작하게 함 |
 | `IP_HASH_SECRET` | 선택 | 조회수 IP 해시용 비밀 키. 없으면 `JWT_ACCESS_SECRET`에서 파생해 사용 (바꾸면 조회가 1회씩 다시 집계됨) |
 | `CORS_ORIGIN` | ✅ | 프론트 주소 (쉼표로 여러 개). 예: `https://blog.example.com` |
-| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | ✅ | 로컬과 같은 값 사용 가능 |
+| `UPLOAD_DIR` | ✅(운영) | 업로드 이미지 저장 폴더. 재배포해도 남는 곳이어야 함 — Railway는 볼륨([02번](./02-deploy-backend-railway.md)), 윈도우 PC는 `C:/srv/uploads`([10번](./10-self-host-windows-desktop.md)) |
 | `ANTHROPIC_API_KEY` | 선택 | 없으면 AI 기능만 꺼짐 ([07번](./07-anthropic-key-and-first-post.md)) |
 | `TRUST_PROXY_HOPS` | 선택 | 생략하면 운영 기본 `1` (Railway 프록시 1단). 바꿀 일 거의 없음 |
 | `GUEST_COOKIE_SAMESITE` | 선택 | 도메인 연결 전 임시로만 `none` ([05번](./05-custom-domain-https.md)) |

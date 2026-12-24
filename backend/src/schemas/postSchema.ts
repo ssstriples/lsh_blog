@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isUploadedImagePath } from "@/lib/uploadStorage";
 
 /**
  * 게시글 생성 입력 검증
@@ -9,28 +10,10 @@ export const RESERVED_POST_SLUGS = ["feed", "upload-image", "new"];
 export const MAX_POST_SLUG_LENGTH = 100;
 
 /**
- * 썸네일은 우리 Cloudinary 계정(`https://res.cloudinary.com/<CLOUD_NAME>/…`)에 올린 이미지만 허용한다.
+ * 썸네일은 업로드 API가 돌려준 주소(`/uploads/…`)만 허용한다.
  * 임의 외부 URL을 허용하면 ① next/image가 허용하지 않은 도메인이라 목록 화면이 깨지고 ② 독자의 IP를 수집하는 추적 이미지로 쓸 수 있다.
- * (업로드 API가 돌려주는 secure_url 형식이 정확히 이것이다.)
  */
-const thumbnailUrlSchema = z
-  .string()
-  .max(500, "썸네일 URL이 너무 깁니다.")
-  .url("올바른 이미지 URL이 아닙니다.")
-  .refine((value) => {
-    try {
-      const url = new URL(value);
-      const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-      return (
-        url.protocol === "https:" &&
-        url.hostname === "res.cloudinary.com" &&
-        Boolean(cloudName) &&
-        url.pathname.startsWith(`/${cloudName}/`)
-      );
-    } catch {
-      return false;
-    }
-  }, "썸네일은 업로드한 이미지(Cloudinary)만 사용할 수 있습니다.");
+const thumbnailUrlSchema = z.string().refine(isUploadedImagePath, "썸네일은 업로드한 이미지만 사용할 수 있습니다.");
 
 export const createPostSchema = z.object({
   title: z.string().trim().min(1, "제목을 입력해주세요.").max(200, "제목은 200자 이내여야 합니다."),

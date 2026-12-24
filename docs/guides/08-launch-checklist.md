@@ -62,8 +62,8 @@ node scripts/admin-create-category.mjs "프로젝트 회고" "개발 환경" "�
 - [ ] 개발/스테이징에서 `node scripts/security-test.mjs` 전체 통과 (테스트 계정을 만들므로 운영 DB에서는 실행하지 않는다)
 - [ ] `CORS_ORIGIN`에 필요한 주소만 있음 (`localhost` 없음)
 - [ ] 운영 DB에 테스트 계정/글이 없음 (새 DB를 만들었다면 OK)
-- [ ] Railway/Vercel/Cloudinary/Anthropic 계정에 **2단계 인증** 켬
-- [ ] Anthropic·Cloudinary 대시보드에 사용량 알림/한도 설정
+- [ ] Railway/Vercel/Anthropic 계정에 **2단계 인증** 켬
+- [ ] Anthropic 대시보드에 사용량 알림/한도 설정
 - [ ] GitHub: Secret scanning, Dependabot alerts 켬 ([04번](./04-github-actions-first-run.md))
 - [ ] 개발 중 임시로 만든 관리자 계정이 운영 DB에 없음
 

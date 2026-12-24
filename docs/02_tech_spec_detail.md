@@ -31,7 +31,7 @@
 | Backend | Node.js, Express v5, TypeScript | |
 | ORM | Prisma v7 (driver adapter, PrismaPg) | |
 | 인증 | jsonwebtoken, bcryptjs, next-auth v5 | Credentials Provider — **회원가입은 별도 `/api/auth/signup` API** |
-| 이미지 | Cloudinary | |
+| 이미지 | 서버 디스크(`UPLOAD_DIR`) + Next `rewrites` | 2026-12-24에 Cloudinary에서 전환 |
 | 검색 | PostgreSQL `ILIKE` (1차) → 추후 `pg_trgm`/Meilisearch 검토 | |
 | 코드 하이라이팅 | Shiki (SSR 하이라이팅) | |
 | 로깅 | winston | |

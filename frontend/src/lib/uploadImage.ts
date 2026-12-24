@@ -4,7 +4,7 @@ import { apiFetch } from "@/lib/api";
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-/** POST /api/posts/upload-image — Cloudinary 업로드 후 이미지 URL을 반환한다. */
+/** POST /api/posts/upload-image — 서버에 저장하고 이미지 주소(`/uploads/…`)를 반환한다. */
 export async function uploadImage(file: File, accessToken: string | undefined): Promise<string> {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
     throw new Error("jpeg, png, webp, gif 이미지만 업로드할 수 있습니다.");
