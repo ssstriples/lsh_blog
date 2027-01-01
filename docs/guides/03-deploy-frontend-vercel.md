@@ -27,6 +27,7 @@
 | `AUTH_SECRET` | [01번](./01-production-db-and-secrets.md) 3단계에서 만든 운영용 값 |
 | `INTERNAL_API_SECRET` | 백엔드(Railway)와 **같은 값**. 로그인 Rate Limit이 방문자 IP별로 동작하게 한다. `NEXT_PUBLIC_` 접두사를 붙이지 말 것(브라우저에 노출됨) |
 | `NEXT_PUBLIC_SITE_URL` | 비워도 됨 (Vercel 대표 도메인 자동 사용). 도메인 연결 후 [05번](./05-custom-domain-https.md)에서 설정 |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | 개인정보처리방침·이용약관에 표시할 문의 이메일 (사이트에 공개됨) |
 
 `Deploy`를 누르면 빌드가 시작됩니다 (2~4분).
 

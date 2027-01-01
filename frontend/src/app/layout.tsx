@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { Providers } from "@/components/layout/providers";
+import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { Toaster } from "@/components/ui/sonner";
 import { BASE_OPEN_GRAPH, RSS_ALTERNATE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Header />
             <div id="content" tabIndex={-1} />
             {children}
+            <Footer />
             <Toaster />
           </Providers>
         </ThemeProvider>

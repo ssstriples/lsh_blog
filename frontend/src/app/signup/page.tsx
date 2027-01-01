@@ -112,6 +112,18 @@ export default function SignupPage() {
               </p>
             )}
 
+            <p className="text-muted-foreground text-xs">
+              가입하면 만 14세 이상이며{" "}
+              <Link href="/terms" target="_blank" className="underline underline-offset-4">
+                이용약관
+              </Link>
+              과{" "}
+              <Link href="/privacy" target="_blank" className="underline underline-offset-4">
+                개인정보처리방침
+              </Link>
+              에 동의하는 것으로 봅니다.
+            </p>
+
             <Button type="submit" disabled={isSubmitting} className="mt-2">
               {isSubmitting ? "가입 중..." : "회원가입"}
             </Button>

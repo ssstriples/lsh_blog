@@ -55,6 +55,7 @@ node scripts/admin-create-category.mjs "프로젝트 회고" "개발 환경" "�
 
 ## 4. 보안 마지막 점검
 
+- [ ] `/privacy`, `/terms` 내용을 직접 읽고 시행일을 실제 공개일로 수정, 문의 이메일이 표시되는지 확인
 - [ ] 운영 JWT/AUTH 비밀키가 개발과 **다른 값**
 - [ ] 백엔드·프론트의 `INTERNAL_API_SECRET`이 **같은 값** (없으면 로그인 한도가 전 방문자 공유)
 - [ ] 운영 DB에 `prisma migrate deploy` 적용 (`refresh_tokens` 테이블) — 배포 이전 로그인 사용자는 1회 재로그인

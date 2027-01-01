@@ -18,6 +18,8 @@ interface DraftState {
   drafts: Record<string, PostDraft>;
   saveDraft: (key: string, draft: PostDraft) => void;
   clearDraft: (key: string) => void;
+  /** 탈퇴 시 — 이 브라우저에 남은 그 회원의 원고를 모두 지운다 */
+  clearUserDrafts: (userId: string) => void;
 }
 
 /**
@@ -43,6 +45,14 @@ export const useDraftStore = create<DraftState>()(
           delete drafts[key];
           return { drafts };
         });
+      },
+      clearUserDrafts: (userId) => {
+        syncFromStorage();
+        set((state) => ({
+          drafts: Object.fromEntries(
+            Object.entries(state.drafts).filter(([key]) => !key.startsWith(`${userId}:`)),
+          ),
+        }));
       },
     }),
     {

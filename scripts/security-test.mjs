@@ -10,7 +10,7 @@
  *
  * ⚠️ 주의
  * - 테스트용 회원/게시글을 실제로 만든다(이메일 `sectest-…@example.com`, 제목 `[sectest]`). 게시글은 끝에 스스로 삭제(소프트 삭제)하지만
- *   회원 행은 남는다. **개발/스테이징 DB에서 실행**하고, 운영에서는 읽기 전용 항목(헤더·CORS)만 돌리려면 SEC_READONLY=1 을 쓴다.
+ *   회원 행과, 탈퇴 점검이 만든 공개 글 1개(`[sectest] withdraw` — 탈퇴한 회원의 글은 남는 것이 정상)는 남는다. **개발/스테이징 DB에서 실행**하고, 운영에서는 읽기 전용 항목(헤더·CORS)만 돌리려면 SEC_READONLY=1 을 쓴다.
  * - 리프레시 토큰 재사용 감지 점검은 유예 시간(10초)을 기다린다 → 전체 약 20~30초.
  * - "비밀값 없는 헤더 위조" 점검은 이 PC의 **실제 IP** 로그인 한도(15분)를 일부러 소진시킨다. 로컬 서버에서 실행했다면 직후 15분간
  *   같은 PC에서의 로그인이 429가 된다(서버를 재시작하면 메모리 한도가 초기화된다). 운영/공용 서버에서는 SEC_SKIP_SPOOF=1 로 건너뛴다.
@@ -393,6 +393,40 @@ await section("인가 — 관리자 라우트·소유권", async () => {
   check("남의 DRAFT 조회(/:id/edit) → 403", (await api("GET", `/api/posts/${id}/edit`, { token: other.token })).status === 403);
   await api("DELETE", `/api/posts/${id}`, { token: u.token });
   check("삭제된 글은 작성자도 다시 수정할 수 없음 → 404", (await api("PATCH", `/api/posts/${id}`, { token: u.token, body: { title: "revive" } })).status === 404);
+});
+
+// ────────────────────────────────────────────────────────────────
+await section("회원 탈퇴 (T132)", async () => {
+  const u = await newUser();
+  const slug = `sectest-${rand()}`;
+  const publicPost = (await api("POST", "/api/posts", { token: u.token, body: { title: "[sectest] withdraw", content: "<p>x</p>", slug, status: "PUBLISHED" } })).json?.data;
+  const draft = (await api("POST", "/api/posts", { token: u.token, body: { title: "[sectest] draft", content: "<p>x</p>", slug: `sectest-${rand()}` } })).json?.data;
+  await api("POST", `/api/posts/${publicPost?.id}/comments`, { token: u.token, body: { content: "[sectest] 남는 댓글" } });
+
+  const withdraw = (password, token = u.token) => api("DELETE", "/api/users/me", { token, body: { password } });
+  check("비로그인 탈퇴 → 401", (await withdraw(PASSWORD, null)).status === 401);
+  check("비밀번호 없이 탈퇴 → 400", (await withdraw("")).status === 400);
+  check("틀린 비밀번호로 탈퇴 → 400", (await withdraw("Wrong!2345")).status === 400);
+
+  const done = await withdraw(PASSWORD);
+  check("올바른 비밀번호로 탈퇴 → 200 + 공개 글 주소만 반환", done.status === 200 && JSON.stringify(done.json?.data?.slugs) === JSON.stringify([slug]), JSON.stringify(done.json));
+  check("두 번째 탈퇴 요청 → 401", (await withdraw(PASSWORD)).status === 401);
+  check("남은 Access Token으로 글 작성 → 401", (await api("POST", "/api/posts", { token: u.token, body: { title: "x", content: "<p>x</p>" } })).status === 401);
+  check("남은 Access Token으로 본인 글 수정 → 401", (await api("PATCH", `/api/posts/${publicPost?.id}`, { token: u.token, body: { title: "x" } })).status === 401);
+  check("탈퇴 후 토큰 갱신 → 401", (await refreshWith(u.refreshToken)).status === 401);
+  check("탈퇴한 계정으로 로그인 → 401", (await api("POST", "/api/auth/login", { body: { email: u.email, password: PASSWORD } })).status === 401);
+
+  const post = await api("GET", `/api/posts/${slug}`);
+  check('공개 글은 남고 작성자가 "탈퇴한 회원"', post.json?.data?.author?.name === "탈퇴한 회원", JSON.stringify(post.json?.data?.author));
+  const comments = await api("GET", `/api/posts/${publicPost?.id}/comments`);
+  const comment = comments.json?.data?.comments?.[0];
+  check('댓글은 남고 작성자가 "탈퇴한 회원"', comment?.content === "[sectest] 남는 댓글" && comment?.author?.name === "탈퇴한 회원", JSON.stringify(comment));
+  check("글·댓글 응답에 이메일 없음", !JSON.stringify([post.json, comments.json]).includes(u.email));
+  const mine = await api("GET", "/api/users/me/posts", { token: u.token });
+  check("비공개 글은 삭제되고 공개 글만 남음", mine.status === 200 && Boolean(draft?.id) && mine.json?.data?.pagination?.totalCount === 1, JSON.stringify(mine.json?.data?.pagination));
+
+  const again = await api("POST", "/api/auth/signup", { body: { email: u.email, password: PASSWORD, name: "again" } });
+  check("같은 이메일로 재가입 가능 (201, 새 계정)", again.status === 201 && again.json?.data?.id !== u.signup.json?.data?.id, again.status);
 });
 
 console.log(`\n결과: ✅ ${pass} 통과 / ❌ ${fail} 실패${skipped ? ` / ⏭️ ${skipped} 건너뜀` : ""}`);

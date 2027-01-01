@@ -33,3 +33,10 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+/** 회원 탈퇴 — 로그인된 채 방치된 화면에서 남이 탈퇴시키지 못하도록 비밀번호를 다시 받는다 */
+export const withdrawSchema = z.object({
+  password: z.string().min(1, "비밀번호를 입력해주세요."),
+});
+
+export type WithdrawInput = z.infer<typeof withdrawSchema>;

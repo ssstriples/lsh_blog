@@ -20,6 +20,20 @@ export const signupRateLimiter = rateLimit({
   },
 });
 
+/** 회원 탈퇴 — 계정당 15분에 실패 10회까지 (남은 Access Token으로 비밀번호를 대입하는 것 방지). requireAuth 뒤에 둔다. */
+export const withdrawRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `withdraw:${req.user!.id}`,
+  message: {
+    success: false,
+    message: "비밀번호 확인을 너무 많이 시도했습니다. 잠시 후 다시 시도해주세요.",
+  },
+});
+
 /**
  * 로그인 Rate Limiter ① — **방문자 IP** 기준, 15분에 10회 실패까지 (한 곳에서 여러 계정을 찔러보는 공격 방지)
  * 성공한 요청은 카운트에서 제외(skipSuccessfulRequests)하여 정상 로그인은 제한에 걸리지 않는다.

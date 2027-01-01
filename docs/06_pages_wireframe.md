@@ -18,12 +18,13 @@
 ├── /about                     소개 페이지
 ├── /login                     로그인
 ├── /signup                    회원가입 🆕
+├── /privacy, /terms          개인정보처리방침 / 이용약관 (모든 페이지 하단에 링크)
 ├── /rss.xml, /sitemap.xml
 │
 ├── /my (로그인 유저 전용, 마이페이지) 🆕
 │   ├── /my/posts               내가 쓴 글 목록 (검색/필터/상태 배지)
 │   ├── /my/posts/[id]/edit     → /posts/[id]/edit 로 연결
-│   └── /my/profile             내 프로필 수정 / 회원 탈퇴
+│   └── /my/account             계정 설정 / 회원 탈퇴
 │
 └── /admin (ADMIN 전용 — 모더레이션 및 회원 관리)
     ├── /admin                 대시보드 (전체 유저/게시글/조회수 통계)

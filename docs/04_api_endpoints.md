@@ -37,7 +37,7 @@ Cookie: refreshToken=<token>  (HttpOnly; Secure; SameSite=Strict; path=/api/auth
 | POST | `/api/auth/logout` | 🔓 | 서버에서 리프레시 토큰 체인 폐기. 토큰은 쿠키 또는 바디 `{ refreshToken }`. 토큰이 없거나 만료여도 200 |
 | GET | `/api/users/me` | 🔒 | 내 프로필 조회 |
 | PATCH | `/api/users/me` | 🔒 | 내 프로필 수정 (닉네임 등) |
-| DELETE | `/api/users/me` | 🔒 | 회원 탈퇴 (소프트 삭제) |
+| DELETE | `/api/users/me` | 🔒 | **회원 탈퇴** — 바디 `{ password }`, 응답 `{ slugs }`(남은 공개 글 주소). 이메일·닉네임·비밀번호 삭제, 전 세션 폐기, 비공개 글 삭제, 공개 글·댓글은 "탈퇴한 회원"으로 유지. 비밀번호 오류 400, 관리자·정지 계정 403, 실패 10회/15분 초과 429 |
 | GET | `/api/users/me/posts` | 🔒 | **내가 쓴 글 목록 (마이페이지)** — DRAFT 포함, `page`, `limit`, `q`(제목), `status`(DRAFT/PUBLISHED) |
 | GET | `/api/users/:id` | 🔓 | 작성자 공개 프로필 (닉네임, 작성 글 수 등) |
 | GET | `/api/users/:id/posts` | 🔓 | **특정 작성자의 공개(PUBLISHED) 게시글 목록** |

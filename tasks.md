@@ -336,6 +336,18 @@
 
 ---
 
+## 👋 PHASE 12 — 회원 탈퇴와 약관 (2027-01-01)
+
+> 📝 회원가입을 열어 둔 채 공개하기 위한 준비. Phase 11(T129~T131)은 `desktop` 브랜치에서 쓰고 있어 번호를 건너뛴다.
+> 🧪 **검증**: 백엔드 `tsc`·빌드, 프론트 `eslint`·빌드 통과, `security-test.mjs` 92/92(로컬), 브라우저로 탈퇴 전 과정과 모바일 화면 확인.
+
+- [x] **T132** 회원 탈퇴 — `DELETE /api/users/me`(`services/accountService.ts`, 비밀번호 재확인·관리자 탈퇴 불가·계정당 실패 10회/15분), 화면 `/my/account`(`components/account/*`, `lib/actions/withdrawAccount.ts`). 개인정보는 지우고 공개 글·댓글은 "탈퇴한 회원"으로 남김(사용자 결정)
+- [x] **T133** 개인정보처리방침·이용약관 — `/privacy`, `/terms`, `Footer`, 가입 화면 안내, 사이트맵. ⏳ 남은 일(사용자): 내용 검토, Vercel에 `NEXT_PUBLIC_CONTACT_EMAIL` 입력
+- [x] **T134-S** `semver` ReDoS 취약점(moderate) 패치 — `pnpm.overrides`, 양쪽 `pnpm audit --prod` 0건
+- [x] **12 문서화** 📄 `docs/dev-log/2027-01-01_phase12_account-withdrawal-legal.md` + `content/posts/2027-01-01-build-my-blog-17-account-withdrawal-privacy.md`(DRAFT)
+
+---
+
 ## 📋 참고
 
 - 각 Phase 완료 전 보안 관련 태스크(`-S` 접미사)는 필수로 통과해야 완료로 간주합니다 (onggi-shop `SECURITY_CHECKLIST.md` 원칙 준용).

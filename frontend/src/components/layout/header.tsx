@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
-import { PenSquare, User as UserIcon, LogOut, LayoutDashboard, Search } from "lucide-react";
+import { PenSquare, User as UserIcon, LogOut, LayoutDashboard, Search, Settings } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -70,6 +70,14 @@ export function Header() {
                       <Link href="/my/posts">
                         <UserIcon className="mr-2 h-4 w-4" />
                         마이페이지
+                      </Link>
+                    }
+                  />
+                  <DropdownMenuItem
+                    render={
+                      <Link href="/my/account">
+                        <Settings className="mr-2 h-4 w-4" />
+                        계정 설정
                       </Link>
                     }
                   />

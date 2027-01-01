@@ -151,7 +151,7 @@ ADMIN_API_URL=http://localhost:4100 ADMIN_EMAIL=내이메일 ADMIN_PASSWORD='...
 | frontend | `pnpm dev` / `pnpm build` / `pnpm start` | 개발 / 빌드 / 운영 실행 |
 | frontend | `pnpm lint` , `pnpm exec tsc --noEmit` | 린트, 타입체크 |
 | 루트 | `node scripts/smoke-test.mjs` | 핵심 플로우 35개 항목 점검 (아래 참고) |
-| 루트 | `node scripts/security-test.mjs` | 보안 회귀 68개 항목 점검 ([보안 설계](#보안-설계) 참고, **개발/스테이징 DB에서** 실행) |
+| 루트 | `node scripts/security-test.mjs` | 보안 회귀 92개 항목 점검 ([보안 설계](#보안-설계) 참고, **개발/스테이징 DB에서** 실행) |
 
 ---
 
