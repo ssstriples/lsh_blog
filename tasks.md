@@ -348,6 +348,18 @@
 
 ---
 
+## 🎨 PHASE 13 — 디자인 개편 (2027-01-02)
+
+> 📝 공식 디자인 시스템 문서 8종(Apple·Google·Microsoft·IBM·Atlassian·Ant Design·shadcn/ui·Material UI)과 KRDS·WCAG를 근거로 진행. 설계는 [`docs/superpowers/specs/2027-01-02-blog-redesign-design.md`](./docs/superpowers/specs/2027-01-02-blog-redesign-design.md).
+> 🧪 **검증**: `eslint`·빌드 통과, 홈·글 상세·검색·로그인을 브라우저로 확인(데스크톱·모바일, 라이트·다크 일부 조합). 로그인해야 보이는 화면은 눈으로 확인하지 않음.
+
+- [x] **T135** 공통 스타일 — `globals.css`(강조색 파란색, 다크 모드 단계별 밝기, 읽기 폭 680px), `layout.tsx`(Pretendard 자체 호스팅), `components/ui/*`(터치 영역 44px)
+- [x] **T136** 목록형 홈 — `PostCard`/`PostGrid` → `post/PostListItem.tsx`/`post/PostList.tsx`, `CategoryNav.tsx` 밑줄 탭, `common/ListSkeleton.tsx`. 카테고리·태그·작성자·검색 화면에도 적용
+- [x] **T137** 글 상세·댓글 — 본문 17px/줄 간격 1.75, 링크 색, 태그 크기, 댓글 본문 16px
+- [x] **13 문서화** 📄 `docs/dev-log/2027-01-02_phase13_design-system-redesign.md` + `content/posts/2027-01-02-build-my-blog-18-design-system-redesign.md`(DRAFT)
+
+---
+
 ## 📋 참고
 
 - 각 Phase 완료 전 보안 관련 태스크(`-S` 접미사)는 필수로 통과해야 완료로 간주합니다 (onggi-shop `SECURITY_CHECKLIST.md` 원칙 준용).

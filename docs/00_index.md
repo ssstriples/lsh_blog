@@ -35,3 +35,4 @@
 | Phase 9 | 보안 점검 후속 조치 (2026-12-09 전체 점검 → T102~T120: 로그인 Rate Limit 방문자별 분리·HTML sanitize 강화·오픈 리다이렉트·보안 헤더/CSP·리프레시 토큰 회전/폐기 등) | ✅ 구현·검증 완료 — T118(시크릿 교체 판단, 사용자)·T120(선택) 남음. [dev-log](./dev-log/2026-12-09_phase9_security-hardening.md) |
 | Phase 10 | 전체 비평 2회와 후속 수정 (T121~T128: 세션 유지·글 유실 방지·한글 주소·답글 깊이 상한·읽기/모바일 화면) | ✅ 구현·검증 완료 — T128(후속) 남음. [dev-log](./dev-log/2026-12-24_phase10_full-review-fixes.md) |
 | Phase 12 | 회원 탈퇴와 약관 (T132~T134: 회원 탈퇴·개인정보처리방침·이용약관·semver 패치) | ✅ 구현·검증 완료 — 약관 검토와 문의 이메일 입력(사용자) 남음. [dev-log](./dev-log/2027-01-01_phase12_account-withdrawal-legal.md) |
+| Phase 13 | 디자인 개편 (T135~T137: 공통 스타일·목록형 홈·글 상세와 댓글) | ✅ 구현 완료 — 로그인해야 보이는 화면의 눈 확인 남음. [dev-log](./dev-log/2027-01-02_phase13_design-system-redesign.md) |

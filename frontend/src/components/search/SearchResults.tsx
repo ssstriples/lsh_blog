@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ListSkeleton } from "@/components/common/ListSkeleton";
 import { Pagination } from "@/components/common/Pagination";
 import { useSearch, type SearchResultPost } from "@/hooks/useSearch";
 import { formatDate } from "@/lib/formatDate";
@@ -50,15 +50,15 @@ function Highlight({ text, query }: { text: string; query: string }) {
 
 function SearchResultItem({ post, query }: { post: SearchResultPost; query: string }) {
   return (
-    <li className="py-5">
-      <Link href={`/posts/${post.slug}`} className="group flex flex-col gap-1.5">
-        <h2 className="text-lg font-semibold group-hover:underline">
+    <li className="py-6">
+      <Link href={`/posts/${post.slug}`} className="group flex flex-col gap-2">
+        <h2 className="group-hover:text-primary text-xl leading-snug font-semibold transition-colors">
           <Highlight text={post.title} query={query} />
         </h2>
-        <p className="text-muted-foreground line-clamp-2 text-sm">
+        <p className="text-muted-foreground line-clamp-2">
           <Highlight text={post.excerpt} query={query} />
         </p>
-        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
           <span>{post.author.name}</span>
           {post.publishedAt && (
             <>
@@ -67,9 +67,7 @@ function SearchResultItem({ post, query }: { post: SearchResultPost; query: stri
             </>
           )}
           {post.tags.map(({ tag }) => (
-            <Badge key={tag.id} variant="outline">
-              #{tag.name}
-            </Badge>
+            <span key={tag.id}>#{tag.name}</span>
           ))}
         </div>
       </Link>
@@ -100,9 +98,9 @@ export function SearchResults({ q, page }: { q: string; page: number }) {
           autoFocus={!q}
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
-          className="h-10"
+          className="h-11"
         />
-        <Button type="submit" size="lg" className="h-10">
+        <Button type="submit" size="lg" className="h-11">
           <Search className="h-4 w-4" />
           검색
         </Button>
@@ -115,7 +113,7 @@ export function SearchResults({ q, page }: { q: string; page: number }) {
           검색 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.
         </p>
       ) : !data ? (
-        <p className="text-muted-foreground py-16 text-center text-sm">검색 중...</p>
+        <ListSkeleton label="검색 중" />
       ) : (
         // 페이지를 넘기는 동안엔 이전 결과를 흐리게 유지한다 (레이아웃 점프 방지)
         <div className={isFetching ? "opacity-60 transition-opacity" : undefined}>

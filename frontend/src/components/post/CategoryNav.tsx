@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
 import { useCategories } from "@/hooks/useCategories";
 import { cn } from "@/lib/utils";
 
@@ -22,15 +21,18 @@ export function CategoryNav({ current }: { current?: string }) {
   ];
 
   return (
-    <nav aria-label="카테고리" className="flex flex-wrap gap-2">
+    <nav aria-label="카테고리" className="flex flex-wrap gap-x-6 border-b">
       {items.map((item) => (
         <Link
           key={item.key}
           href={item.href}
           aria-current={item.active ? "page" : undefined}
-          // cn()으로 감싸야 variant의 테두리 색이 기본값(투명)을 이긴다
+          // 현재 위치는 색만이 아니라 굵기와 밑줄로도 구분한다 (WCAG 1.4.1)
           className={cn(
-            buttonVariants({ variant: item.active ? "default" : "outline", size: "sm" }),
+            "-mb-px inline-flex min-h-11 items-center border-b-2 transition-colors",
+            item.active
+              ? "border-primary text-primary font-semibold"
+              : "text-muted-foreground hover:text-foreground border-transparent",
           )}
         >
           {item.name}

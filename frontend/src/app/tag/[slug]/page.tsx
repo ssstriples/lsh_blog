@@ -18,7 +18,7 @@ export default async function TagPage(props: PageProps<"/tag/[slug]">) {
   const page = Math.max(1, Number(pageParam) || 1);
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+    <main className="max-w-reading-page mx-auto w-full flex-1 px-4 py-10 sm:py-12">
       <TagPostList slug={slug} page={page} />
     </main>
   );

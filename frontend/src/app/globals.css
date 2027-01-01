@@ -8,10 +8,13 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* 한글은 Geist에 없으므로 운영체제별 한글 글꼴을 이어서 지정한다 */
-  --font-sans: var(--font-geist-sans), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  /* 한글·영문 모두 Pretendard로 통일하고, 내려받기 전에는 운영체제별 한글 글꼴로 보여준다 */
+  --font-sans: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-heading: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  /* 읽기 폭 — 본문 17px 기준 띄어쓰기 포함 약 56자(Material 3 권장 40~60자). reading-page는 좌우 여백(px-4)을 더한 값 */
+  --container-reading: 42.5rem;
+  --container-reading-page: 44.5rem;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,24 +55,25 @@
 
 :root {
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.205 0 0);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.205 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  --popover-foreground: oklch(0.205 0 0);
+  /* 강조색 — 링크·주요 버튼·현재 위치에만 쓴다. 흰 바탕에서 6.6:1 */
+  --primary: #1a5cb0;
+  --primary-foreground: #ffffff;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.48 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   /* red-700 계열 — 연한 destructive 배경(10%/20%) 위 텍스트가 WCAG AA(4.5:1)를 넘도록 기존 0.577보다 어둡게 */
   --destructive: oklch(0.505 0.213 27.518);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: #1a5cb0;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -87,24 +91,25 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* 완전한 검정 대신 짙은 회색에서 시작해, 위에 뜬 요소일수록 밝게: background < card < popover */
+  --background: oklch(0.2 0 0);
+  --foreground: oklch(0.93 0 0);
+  --card: oklch(0.24 0 0);
+  --card-foreground: oklch(0.93 0 0);
+  --popover: oklch(0.28 0 0);
+  --popover-foreground: oklch(0.93 0 0);
+  --primary: #7ab2f4;
+  --primary-foreground: oklch(0.2 0 0);
+  --secondary: oklch(0.3 0 0);
+  --secondary-foreground: oklch(0.93 0 0);
+  --muted: oklch(0.28 0 0);
+  --muted-foreground: oklch(0.74 0 0);
+  --accent: oklch(0.34 0 0);
+  --accent-foreground: oklch(0.93 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 20%);
+  --ring: #7ab2f4;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -131,7 +136,7 @@
     overflow-wrap: break-word;
   }
   a:focus-visible {
-    outline: 2px solid var(--foreground);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
   html {
@@ -156,6 +161,12 @@
 }
 
 /* ── 게시글 본문 (components/post/PostContent.tsx) ───────────────────────── */
+/* 본문 17px / 줄 간격 1.75 (KRDS 권장 크기). 제목·여백은 em 단위라 함께 커진다. 편집기도 같은 크기로 보여준다 */
+.prose.post-content,
+.prose.tiptap-editor {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
 .post-content .table-scroll {
   overflow-x: auto;
 }
@@ -270,8 +281,8 @@
 
 /* ── 차트 토큰 (components/admin/ViewTrendChart.tsx) ───────────────────────
  * dataviz 레퍼런스 팔레트의 단일 시리즈(blue) + 차트 chrome.
- * 시리즈 색은 실제 차트가 놓이는 Card 표면(라이트 #ffffff / 다크 oklch(0.205 0 0)≈#171717)
- * 기준으로 validate_palette.js 검증 통과(명도 밴드·채도·3:1 대비).
+ * 시리즈 색은 실제 차트가 놓이는 Card 표면(라이트 #ffffff / 다크 oklch(0.24 0 0)≈#1f1f1f)
+ * 기준으로 validate_palette.js 검증 통과(명도 밴드·채도·3:1 대비). 다크 표면을 #1f1f1f로 바꾼 뒤 대비 4.5:1.
  * 다크모드는 next-themes가 <html class="dark">를 붙이는 방식이라 .dark 스코프로 전환한다. */
 .viz-root {
   --viz-series-1: #2a78d6;

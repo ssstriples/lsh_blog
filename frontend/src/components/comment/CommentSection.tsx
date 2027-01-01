@@ -2,6 +2,7 @@
 
 import { CommentForm } from "@/components/comment/CommentForm";
 import { CommentList } from "@/components/comment/CommentList";
+import { ListSkeleton } from "@/components/common/ListSkeleton";
 import { useComments } from "@/hooks/useComments";
 
 /**
@@ -13,14 +14,14 @@ export function CommentSection({ postId, postAuthorId }: { postId: string; postA
 
   return (
     <section aria-labelledby="comments-heading" className="mt-12 flex flex-col gap-4 border-t pt-8">
-      <h2 id="comments-heading" className="text-lg font-semibold">
+      <h2 id="comments-heading" className="text-xl font-semibold">
         댓글 {data && <span className="text-muted-foreground">{data.totalCount}</span>}
       </h2>
 
       <CommentForm postId={postId} />
 
       {isPending ? (
-        <p className="text-muted-foreground py-8 text-center text-sm">댓글을 불러오는 중...</p>
+        <ListSkeleton label="댓글을 불러오는 중" rows={2} />
       ) : isError ? (
         <p className="text-destructive py-8 text-center text-sm">댓글을 불러오지 못했습니다.</p>
       ) : (

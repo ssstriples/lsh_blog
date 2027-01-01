@@ -27,7 +27,7 @@ export default async function UserProfilePage(props: PageProps<"/users/[id]">) {
   const page = Math.max(1, Number(pageParam) || 1);
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+    <main className="max-w-reading-page mx-auto w-full flex-1 px-4 py-10 sm:py-12">
       <UserPostList userId={id} page={page} />
     </main>
   );

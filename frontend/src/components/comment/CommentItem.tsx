@@ -58,7 +58,7 @@ export function CommentItem({ comment, postId, postAuthorId, depth = 0 }: Commen
 
   return (
     <li className={cn(depth > 0 && depth <= MAX_INDENT_DEPTH && "ml-4 border-l pl-4 sm:ml-6")}>
-      <article className="flex flex-col gap-1.5 py-3">
+      <article className="flex flex-col gap-2 py-4">
         {comment.isDeleted || !author ? (
           <p className="text-muted-foreground text-sm italic">삭제된 댓글입니다.</p>
         ) : (
@@ -72,14 +72,16 @@ export function CommentItem({ comment, postId, postAuthorId, depth = 0 }: Commen
                 <span className="font-medium">{author.name}</span>
               )}
               {author.type === "guest" && <Badge variant="outline">비회원</Badge>}
-              {author.type === "user" && author.id === postAuthorId && <Badge>작성자</Badge>}
+              {author.type === "user" && author.id === postAuthorId && (
+                <Badge variant="secondary">작성자</Badge>
+              )}
               <time dateTime={comment.createdAt} className="text-muted-foreground text-xs">
                 {formatDateTime(comment.createdAt)}
               </time>
             </header>
 
             {/* 댓글은 평문 — React가 이스케이프해서 렌더링하므로 HTML로 해석되지 않는다 */}
-            <p className="text-sm break-words whitespace-pre-wrap">{comment.content}</p>
+            <p className="leading-relaxed break-words whitespace-pre-wrap">{comment.content}</p>
 
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="ghost" size="xs" onClick={() => setIsReplying((v) => !v)}>

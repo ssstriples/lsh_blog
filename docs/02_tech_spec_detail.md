@@ -97,7 +97,7 @@ PATCH /api/admin/users/:id/status   회원 정지/해제 🛡️
 ```
 components/
 ├── layout/ (Header, Footer, ThemeToggle, MobileMenu)
-├── post/ (PostCard, PostList, PostContent(TipTap 렌더러), TableOfContents, CodeBlock)
+├── post/ (PostListItem, PostList, PostContent(TipTap 렌더러), TableOfContents, CodeBlock)
 ├── comment/ (CommentList, CommentForm, CommentItem)
 ├── write/ (RichTextEditor, PostForm, DraftAutoSaveIndicator) — 모든 로그인 유저가 접근 가능
 ├── mypage/ (MyPostList, ProfileSummary) — 마이페이지 전용

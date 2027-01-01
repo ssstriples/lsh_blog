@@ -16,7 +16,7 @@ export function Footer() {
             <Link
               key={href}
               href={href}
-              className="hover:text-foreground inline-flex min-h-10 items-center"
+              className="hover:text-foreground inline-flex min-h-11 items-center"
             >
               {label}
             </Link>

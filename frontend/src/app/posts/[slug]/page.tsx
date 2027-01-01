@@ -86,9 +86,12 @@ export default async function PostDetailPage(props: PageProps<"/posts/[slug]">) 
   const { html, toc } = await renderPostContent(post.content);
 
   return (
-    // 목차가 없는 글은 폭을 좁혀, 목차가 있는 글과 같은 줄 길이(약 46rem)로 읽히게 한다
+    // 목차가 없는 글은 폭을 좁혀, 목차가 있는 글과 같은 줄 길이(max-w-reading, 680px)로 읽히게 한다
     <main
-      className={cn("mx-auto w-full flex-1 px-4 py-8", toc.length > 0 ? "max-w-5xl" : "max-w-3xl")}
+      className={cn(
+        "mx-auto w-full flex-1 px-4 py-10 sm:py-12",
+        toc.length > 0 ? "max-w-5xl" : "max-w-reading-page",
+      )}
     >
       {/* JSON.stringify는 "</script>" 같은 문자열을 막지 못한다 — "<"를 유니코드 이스케이프해 스크립트 탈출(XSS)을 차단 */}
       <script
@@ -99,8 +102,9 @@ export default async function PostDetailPage(props: PageProps<"/posts/[slug]">) 
       />
       <ViewTracker postId={post.id} />
 
-      <header className="flex flex-col gap-3 border-b pb-6">
-        <h1 className="text-3xl font-semibold tracking-tight break-words">{post.title}</h1>
+      {/* 목차가 숨는 좁은 화면에서는 머리글도 본문과 같은 폭으로 맞춘다 */}
+      <header className="max-w-reading mx-auto flex w-full flex-col gap-4 border-b pb-6 lg:max-w-none">
+        <h1 className="text-3xl leading-tight font-bold break-words sm:text-4xl">{post.title}</h1>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
             <Link href={`/users/${post.author.id}`} className="hover:text-foreground font-medium">
@@ -136,13 +140,18 @@ export default async function PostDetailPage(props: PageProps<"/posts/[slug]">) 
 
       <div className="flex gap-8 py-8">
         <PostToc items={toc} />
-        <div className="mx-auto max-w-[46rem] min-w-0 flex-1 lg:mx-0">
+        <div className="max-w-reading mx-auto min-w-0 flex-1 lg:mx-0">
           <PostContent html={html} />
 
           {post.tags.length > 0 && (
-            <div className="mt-8 flex flex-wrap gap-1.5">
+            <div className="mt-10 flex flex-wrap gap-2">
               {post.tags.map(({ tag }) => (
-                <Badge key={tag.id} variant="outline" render={<Link href={`/tag/${encodeURIComponent(tag.slug)}`} />}>
+                <Badge
+                  key={tag.id}
+                  variant="outline"
+                  className="h-8 px-3 text-sm pointer-coarse:h-11 pointer-coarse:px-4"
+                  render={<Link href={`/tag/${encodeURIComponent(tag.slug)}`} />}
+                >
                   #{tag.name}
                 </Badge>
               ))}

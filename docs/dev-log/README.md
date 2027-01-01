@@ -32,6 +32,7 @@
 | [2026-12-24_phase10_full-review-fixes.md](./2026-12-24_phase10_full-review-fixes.md) | Phase 10 (T121~T128) | 전체 비평 2회(로직·보안 / 디자인·편의성)와 후속 수정 — 토큰 미리 갱신·세션 복구, 원고 유실 방지, 한글 주소, 답글 깊이 상한, 모바일·404 화면, 회귀 테스트 78개 |
 | [2026-12-24_phase10_review-findings.md](./2026-12-24_phase10_review-findings.md) | Phase 10 (비평 목록) | 1·2차 비평 지적 45건의 심각도·처리 결과·확인 방법, 남은 일과 아무도 보지 못한 영역 |
 | [2027-01-01_phase12_account-withdrawal-legal.md](./2027-01-01_phase12_account-withdrawal-legal.md) | Phase 12 (T132~T134) | 회원 탈퇴(개인정보 삭제, 공개 글·댓글은 "탈퇴한 회원"으로 유지), 개인정보처리방침·이용약관, semver 취약점 패치, 보안 테스트 92개 |
+| [2027-01-02_phase13_design-system-redesign.md](./2027-01-02_phase13_design-system-redesign.md) | Phase 13 (T135~T137) | 공식 디자인 시스템 문서를 근거로 한 디자인 개편: Pretendard·강조색·다크 모드 단계, 카드 그리드 → 목록, 스켈레톤, 터치 영역 44px |
 
 ## 작성 규칙
 

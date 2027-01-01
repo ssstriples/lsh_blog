@@ -53,3 +53,4 @@ summary: "목록 페이지에 보여줄 한 줄 요약"
 | [2026-12-09-build-my-blog-15-security-hardening.md](./2026-12-09-build-my-blog-15-security-hardening.md) | 기술 블로그를 직접 만들어보자 #15 — 내 블로그를 직접 공격해 보고 구멍을 막은 기록 (보안 점검) | DRAFT |
 | [2026-12-24-build-my-blog-16-expert-review.md](./2026-12-24-build-my-blog-16-expert-review.md) | 기술 블로그를 직접 만들어보자 #16 — 까다로운 리뷰어에게 두 번 혼나고 고친 것들 | DRAFT |
 | [2027-01-01-build-my-blog-17-account-withdrawal-privacy.md](./2027-01-01-build-my-blog-17-account-withdrawal-privacy.md) | 기술 블로그를 직접 만들어보자 #17 — 회원 탈퇴는 '삭제'가 아니었다 (탈퇴 기능과 개인정보처리방침) | DRAFT |
+| [2027-01-02-build-my-blog-18-design-system-redesign.md](./2027-01-02-build-my-blog-18-design-system-redesign.md) | 기술 블로그를 직접 만들어보자 #18 — 디자인 감각이 없어서 공식 문서를 읽었다 | DRAFT |
