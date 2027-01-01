@@ -51,6 +51,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  // jsdom(본문 sanitize용)은 기본적으로 번들에서 빠져 실행 중 require()로 로드되는데, 내부에서 ESM 전용 패키지를 require해
+  // Vercel에서 ERR_REQUIRE_ESM으로 글 상세가 500이 된다 → 번들에 포함한다.
+  // 로컬 재현: node --no-experimental-require-module node_modules/next/dist/bin/next start
+  transpilePackages: ["jsdom"],
   poweredByHeader: false, // X-Powered-By: Next.js 제거 (불필요한 기술 노출)
   images: {
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
